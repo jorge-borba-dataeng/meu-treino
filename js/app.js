@@ -275,6 +275,8 @@ function frame(ts){
 
 /* ---------- Estado e persistência ---------- */
 var S={wt:[],profile:null,plan:null,last:{},sessions:[],sesIds:[],nut:{days:{},goals:null,diet:null},gyms:null,db:null,C:null,uid:null,user:null,sample:null,meta:null,pid:'p1',subPid:null};
+/* ?conectar=<id>: veio da página de permissão do Claude sem estar logado; depois do login volta para lá. */
+var CONECTAR=(function(){try{var v=new URLSearchParams(location.search).get('conectar')||'';return /^[A-Za-z0-9_-]{1,128}$/.test(v)?v:null}catch(e){return null}})();
 var UI={tab:'inicio',gym:0,day:0,modal:null,session:null,rest:null,chat:{busy:false,turns:[],text:''},nd:0,dv:0,fq:'',ftxt:'',fsel:null,est:null,err:'',confirmDel:false};
 function todayKey(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function ageFrom(n){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(n||'');if(!m)return null;var t=new Date(),a=t.getFullYear()-(+m[1]);if(t.getMonth()+1<+m[2]||(t.getMonth()+1===+m[2]&&t.getDate()<+m[3]))a--;return a}
@@ -843,8 +845,23 @@ function viewClaude(){
      '<div class="sugs">'+SUGS.map(function(s,i){return '<button class="chip" data-a="sug" data-v="'+i+'">'+esc(s)+'</button>'}).join('')+'</div>')+
    '<label>Seu pedido<textarea id="chat-in" placeholder="Ex.: quero um treino A/B/C/D de 4 dias, sem leg press">'+esc(c.text)+'</textarea></label>'+
    '<div class="row"><button class="btn pri grow" data-a="ask"'+(c.busy?' disabled':'')+'>Enviar</button>'+(c.busy?'<button class="btn" data-a="stopask">Parar</button>':'')+'</div>'
-  ):'<div class="card"><p>Em breve: conectar o seu próprio Claude.</p><p class="sm mut" style="margin-top:6px">O app já monta o treino (pelo seu perfil) e a dieta (aba Dieta) sozinho, sem IA. Quem tiver Claude vai poder ligá-lo ao app para personalizar mais.</p></div>')+
+  ):mcpCard())+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+'</div>';
+}
+/* Fase 3: cada pessoa liga o próprio Claude ao app como conector (MCP). */
+function mcpUrl(){var c=window.MT_CONFIG||{};return c.SUPABASE_URL?c.SUPABASE_URL.replace(/\/+$/,'')+'/functions/v1/mcp':''}
+function mcpCard(){
+  var u=mcpUrl();if(!u)return '<div class="card"><p class="sm mut">O app já monta o treino (pelo seu perfil) e a dieta (aba Dieta) sozinho, sem IA.</p></div>';
+  return '<div class="card col"><b>Conectar o seu Claude</b>'+
+  '<p class="sm mut">Com o seu Claude conectado, você pede o treino ou a dieta na conversa com ele e o resultado aparece aqui no app.</p>'+
+  '<ol class="sm" style="margin:0;padding-left:20px;display:grid;gap:6px">'+
+  '<li>No Claude, abra <b>Configurações</b> e depois <b>Conectores</b>.</li>'+
+  '<li>Toque em <b>Adicionar conector personalizado</b>, dê o nome Meu Treino e cole o endereço abaixo.</li>'+
+  '<li>Entre com o seu e-mail do app e toque em <b>Permitir</b>.</li></ol>'+
+  '<div class="mcpurl">'+esc(u)+'</div>'+
+  '<button class="btn" data-a="copymcp">'+(UI.copied?'Endereço copiado':'Copiar endereço')+'</button>'+
+  '<p class="xs mut">Depois peça, por exemplo: “Monte um treino de 4 dias para mim no Meu Treino”. O Claude lê o seu perfil e salva o treino. Para a dieta: “Monte uma dieta para o meu objetivo no Meu Treino”.</p>'+
+  '<p class="xs mut">O app também monta o treino e a dieta sozinho, sem IA, pelas abas Treino e Dieta.</p></div>';
 }
 function whoHTML(){
   var P=S.meta.profiles;
@@ -1093,7 +1110,7 @@ function ask(msg){
 function render(){
   var app=$('#app'),h;
   if(UI.session)h=viewSession();
-  else if(!S.profile&&sbClient()&&(!S.cloud||UI.sync==='checking'||UI.sync==='uploading'||UI.sync==='choose'))h=viewLogin();
+  else if(sbClient()&&((CONECTAR&&!S.cloud)||(!S.profile&&(!S.cloud||UI.sync==='checking'||UI.sync==='uploading'||UI.sync==='choose'))))h=viewLogin();
   else if(!S.profile||UI.tab==='perfil')h=viewProfile();
   else if(UI.tab==='inicio')h=viewHome();
   else if(UI.tab==='dieta')h=viewDieta();
@@ -1228,6 +1245,8 @@ document.addEventListener('click',function(ev){
   else if(a==='stopask'){if(ctl)ctl.abort()}
   else if(a==='sendcode'){sendCode()}
   else if(a==='verify'){verifyCode()}
+  else if(a==='copymcp'){var cu=mcpUrl(),done=function(){UI.copied=true;render();setTimeout(function(){UI.copied=false;render()},2500)};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(cu).then(done).catch(function(){UI.err='Não consegui copiar. Toque e segure o endereço para copiar.';render()});else{UI.err='Toque e segure o endereço para copiar.';render()}}
   else if(a==='resend'){sendCode(true)}
   else if(a==='acctback'){UI.acct={step:'email',email:UI.acct?UI.acct.email:'',code:'',msg:''};render()}
   else if(a==='logout'){var sbo=sbClient();stopCloud();UI.acct={step:'email',email:'',code:'',msg:''};if(sbo)sbo.auth.signOut().catch(function(){});render()}
@@ -1289,6 +1308,7 @@ function stopCloud(){
   S.cloud=null;S.C=null;S.uid=null;S.user=null;UI.sync='';
 }
 function startCloud(user){
+  if(CONECTAR){var volta='oauth/consent.html?authorization_id='+encodeURIComponent(CONECTAR);CONECTAR=null;location.replace(volta);return}
   if(S.cloud&&S.cloud.uid===user.id)return;
   stopCloud();
   var c=window.MTCloud.create(sbClient(),user.id);
@@ -1399,6 +1419,7 @@ function verifyCode(){
 function viewLogin(){
   var A=UI.acct||(UI.acct={step:'email',email:'',code:'',msg:''}),msg=A.msg?'<p class="sm" style="color:var(--warn)">'+esc(A.msg)+'</p>':'';
   var top='<div class="login-top">'+plateSVG('MT',0,64)+'<h1>Meu Treino</h1></div>',body;
+  if(CONECTAR)top+='<p class="sm">Entre com o mesmo e-mail do app para conectar o seu Claude. Depois você volta para a tela de permissão.</p>';
   if(S.cloud)body='<p class="mut">'+(UI.sync==='uploading'?'Preparando sua conta…':'Conferindo sua conta…')+'</p>';
   else if(A.step==='code')body='<div class="card col"><b>Digite o código</b><p class="sm mut">Mandei um código de acesso para <b>'+esc(A.email)+'</b>. Se não aparecer em um minuto, olhe o spam.</p>'+
     '<input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" value="'+esc(A.code||'')+'">'+msg+

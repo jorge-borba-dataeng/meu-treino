@@ -35,11 +35,12 @@ Testado num Postgres local (PGlite): ficam os 3 últimos treinos por perfil; dua
 
 ## Fase 3: cada pessoa conecta o próprio Claude (MCP)
 
-1. No Supabase, ligar Authentication > OAuth Server, com registro dinâmico de clientes.
-2. Publicar a Edge Function `mcp` (`supabase/functions/mcp/index.ts`).
-3. Publicar `oauth/consent.html` no site (rascunho em `fase2/oauth/consent.html`; o script vai para arquivo separado para respeitar a CSP).
-4. Cada pessoa, no Claude dela: Personalizar > Conectores > Adicionar conector personalizado, com a URL `https://<projeto>.supabase.co/functions/v1/mcp`. Funciona no plano Free do Claude.
-5. O Claude abre a página de login do app, a pessoa entra com o código do e-mail e toca Permitir.
+1. Publicar a Edge Function `mcp` (`supabase/functions/mcp/index.ts`, com `_shared/exercicios.json`), com verificação de JWT desligada (a função confere o token OAuth ela mesma).
+2. Publicar o site com `oauth/consent.html` e `js/consent.js` (o script fica em arquivo separado por causa da CSP).
+3. No Supabase, Authentication > URL Configuration: Site URL `https://jorge-borba-dataeng.github.io/meu-treino` (sem barra no fim). O endereço da página de permissão é o Site URL somado ao caminho do passo 4.
+4. Authentication > OAuth Server: ligar, Authorization Path `/oauth/consent.html`, permitir registro dinâmico de clientes.
+5. Cada pessoa, no Claude dela: Configurações > Conectores > Adicionar conector personalizado, com o endereço `https://<projeto>.supabase.co/functions/v1/mcp` (o app mostra e copia o endereço na aba Claude).
+6. O Claude abre a página de permissão. Sem login, ela manda para o app, que pede o e-mail e o código e volta sozinho para a permissão. A pessoa toca Permitir.
 
 Ferramentas que o Claude da pessoa recebe:
 
@@ -51,6 +52,8 @@ Ferramentas que o Claude da pessoa recebe:
 | sessoes_recentes | lê as últimas sessões, para ajustar cargas |
 | listar_exercicios | catálogo do app (58 exercícios), filtrável por grupo e equipamento |
 | salvar_treino | salva um treino novo com origem claude; vira o treino atual |
+| ver_dieta | lê a dieta atual e as metas do dia |
+| salvar_dieta | salva uma dieta nova (mesmo formato da aba Dieta); mantém o registro do dia |
 
 Tudo roda com o token da pessoa, então o RLS vale também para o Claude.
 
@@ -62,6 +65,5 @@ Tudo roda com o token da pessoa, então o RLS vale também para o Claude.
 
 ## Pontos a verificar antes de publicar
 
-- Caminho da página de consentimento quando o site fica em subpasta (`/meu-treino/oauth/consent.html`).
 - Versões exatas de `@supabase/server` e `@modelcontextprotocol/server` no momento do deploy.
 - Projeto Free do Supabase pausa depois de uma semana sem uso; o app avisa e os dados voltam ao reativar.

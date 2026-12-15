@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Página onde a pessoa autoriza o próprio Claude a acessar o Meu Treino (fase 3).
+     O Supabase manda para cá com ?authorization_id=... quando o Claude pede acesso. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self' https://ofdavkuuufmqrrnarnjq.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f4fd1">
+<title>Conectar o Claude ao Meu Treino</title>
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+<main id="app" class="col login">
+  <div class="login-top"><h1>Conectar o Claude</h1></div>
+  <p id="msg" class="mut">Carregando…</p>
+  <div id="acoes" class="card col" hidden>
+    <p>O <b id="cliente">Claude</b> quer acessar o seu Meu Treino. Ele vai poder:</p>
+    <ul class="sm" style="margin:0;padding-left:20px">
+      <li>ler o seu perfil, o treino atual, os últimos treinos e a dieta;</li>
+      <li>ler as suas últimas sessões, para ajustar as cargas;</li>
+      <li>salvar um treino ou uma dieta nova quando você pedir.</li>
+    </ul>
+    <p class="xs mut" id="destino"></p>
+    <button id="ok" class="btn pri lg">Permitir</button>
+    <button id="nao" class="btn lg">Não permitir</button>
+    <button id="outro" class="btn sm ghost">Entrar com outro e-mail</button>
+  </div>
+</main>
+<script src="../js/config.js"></script>
+<script src="../vendor/supabase.js"></script>
+<script src="../js/consent.js"></script>
+</body>
+</html>

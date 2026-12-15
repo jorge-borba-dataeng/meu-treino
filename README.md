@@ -26,8 +26,8 @@ css/  js/  fonts/  icons/  data/           o que vai para o site
 js/cloud.js                                sincronização com o Supabase
 vendor/                                    supabase-js (MIT), copiado sem CDN
 supabase/migrations/                       banco
-supabase/functions/mcp/                    servidor MCP para o Claude (rascunho)
-fase2/oauth/consent.html                   página de autorizar o Claude (rascunho)
+supabase/functions/mcp/                    servidor MCP para o Claude de cada pessoa
+oauth/consent.html, js/consent.js          página onde a pessoa autoriza o Claude dela
 docs/                                      desenho das fases 2 e 3
 .github/workflows/pages.yml                publica no GitHub Pages a cada push na main
 ```

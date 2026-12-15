@@ -227,3 +227,4 @@ input,select,textarea{border-radius:6px}
 .login-top h1{margin:0}
 .capbox::before{content:'Verificação de segurança';display:block;font:600 13px var(--fb);color:var(--mut);margin-bottom:8px}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--mut);box-shadow:none}
+.mcpurl{font:500 14px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:10px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}

@@ -1,5 +1,5 @@
-// Servidor MCP do Meu Treino (RASCUNHO, não publicado).
-// Cada pessoa liga o próprio Claude em: Personalizar > Conectores > Adicionar conector personalizado,
+// Servidor MCP do Meu Treino.
+// Cada pessoa liga o próprio Claude em: Configurações > Conectores > Adicionar conector personalizado,
 // com a URL https://<projeto>.supabase.co/functions/v1/mcp. O login é o mesmo do app (código por e-mail).
 // Tudo roda com o token da própria pessoa, então o RLS do banco garante que ela só vê e grava o que é dela.
 // Segue o modelo do guia "Deploy MCP servers" do Supabase.
@@ -41,12 +41,42 @@ const Plano = z.object({
   days: z.array(Dia).min(1).max(8),
 })
 
+// Mesmo formato de dieta que o app usa hoje (normDiet em js/app.js), guardado no doc 'nut_<perfil>'.
+const Alimento = z.object({
+  n: z.string().min(1).max(60).describe('alimento, ex.: "Arroz branco"'),
+  q: z.string().max(40).describe('quantidade, ex.: "150 g" ou "2 unidades"'),
+  kcal: z.number().min(0).max(3000),
+  p: z.number().min(0).max(300).describe('proteína em gramas'),
+  c: z.number().min(0).max(500).describe('carboidrato em gramas'),
+  f: z.number().min(0).max(300).describe('gordura em gramas'),
+})
+const Refeicao = z.object({
+  name: z.string().min(1).max(30).describe('ex.: "Café da manhã"'),
+  time: z.string().max(10).optional().describe('ex.: "07:30"'),
+  items: z.array(Alimento).min(1).max(14),
+})
+const Dieta = z.object({
+  title: z.string().min(1).max(60),
+  note: z.string().max(300).optional(),
+  variants: z.array(z.object({
+    name: z.string().min(1).max(30).describe('ex.: "Dia de treino" ou "Todos os dias"'),
+    meals: z.array(Refeicao).min(1).max(8),
+  })).min(1).max(4),
+  goals: z.object({
+    kcal: z.number().int().min(800).max(6000),
+    prot: z.number().int().min(0).max(400),
+    carb: z.number().int().min(0).max(800),
+    fat: z.number().int().min(0).max(300),
+    water: z.number().int().min(0).max(8000).describe('água em ml por dia'),
+  }).optional(),
+})
+
 Deno.serve(
   pipeline(
     [withOAuthProtectedResource(), withSupabase({ auth: 'user' })],
-    async (req, { supabase }) => {
+    async (req, { supabase, userClaims }) => {
       const handler = createMcpHandler(() => {
-        const server = new McpServer({ name: 'meu-treino', version: '0.1.0' })
+        const server = new McpServer({ name: 'meu-treino', version: '0.2.0' })
 
         // Uma conta pode ter mais de um perfil no app; sem 'perfil', vale o principal (o primeiro da lista).
         const Perfil = z.string().regex(/^[a-z0-9]{1,24}$/).optional()
@@ -133,6 +163,33 @@ Deno.serve(
             p_perfil: perfil ?? null,
           })
           return error ? erro('Não consegui salvar o treino.') : texto({ ok: true, id: data, aviso: 'Treino salvo. Ele já aparece no app.' })
+        })
+
+        server.registerTool('ver_dieta', {
+          description: 'Mostra a dieta atual da pessoa no app e as metas do dia (calorias, macros e água).',
+          inputSchema: z.object({ perfil: Perfil }),
+          annotations: { readOnlyHint: true },
+        }, async ({ perfil }) => {
+          const p = await perfilDe(perfil)
+          const d = await doc('nut_' + p)
+          const n = (d?.data ?? {}) as { diet?: unknown; goals?: unknown }
+          return texto({ perfil: p, dieta: n.diet ?? null, metas: n.goals ?? null })
+        })
+
+        server.registerTool('salvar_dieta', {
+          description: 'Salva uma dieta nova montada pelo Claude. Ela substitui a dieta atual no app; o registro do que a pessoa comeu e da água continua. Confirme a dieta com a pessoa antes de salvar. Não é orientação médica: para doenças, gestação ou restrições sérias, sugira um nutricionista.',
+          inputSchema: z.object({ dieta: Dieta, perfil: Perfil }),
+          annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+        }, async ({ dieta, perfil }) => {
+          if (!userClaims?.id) return erro('Não consegui identificar a sua conta.')
+          const p = await perfilDe(perfil)
+          const path = 'nut_' + p
+          let atual: Record<string, unknown> = {}
+          try { atual = ((await doc(path))?.data ?? {}) as Record<string, unknown> } catch { return erro('Não consegui ler a dieta atual.') }
+          const agora = Date.now()
+          const data = { ...atual, diet: { ...dieta, note: dieta.note ?? '', goals: dieta.goals ?? null, by: 'claude', updatedAt: agora }, updatedAt: agora }
+          const { error } = await supabase.from('docs').upsert({ user_id: userClaims.id, path, data }, { onConflict: 'user_id,path' })
+          return error ? erro('Não consegui salvar a dieta.') : texto({ ok: true, aviso: 'Dieta salva. Ela já aparece no app.' })
         })
 
         return server
