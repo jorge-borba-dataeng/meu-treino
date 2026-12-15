@@ -179,3 +179,41 @@ svg.plate text{font:800 58px var(--fd)}
 .nav{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:2px solid var(--bd)}
 .tab{border-radius:4px}
 .ex .thumb{border-radius:3px}
+/* celular primeiro: nada passa da largura da tela (testado de cabeça para 360, 390 e 412 px) */
+*{min-width:0}
+input,select,textarea{min-width:0;max-width:100%}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid2[style*="1fr 1fr 1fr"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.btn{white-space:normal;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.row>.btn,.row>label.btn{flex:0 1 auto}
+.row.wrap>.btn{flex:1 1 auto}
+.chips{flex-wrap:wrap;overflow:visible}
+.chip{flex:0 1 auto;max-width:100%;white-space:normal;line-height:1.15;padding-block:8px}
+.kv,.big{overflow-wrap:anywhere}
+.row.between>h1,.row.between>h2,.row.between>h3{flex:1 1 auto}
+.row.between>.btn.sm{flex:none}
+/* séries: carga e repetições em linhas inteiras, botões de polegar */
+.steps{display:flex;flex-direction:column;gap:12px}
+.stepper{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;margin-top:2px}
+.stepper button{width:auto;min-height:52px;font-size:24px;font-weight:700;padding:0}
+.stepper input{min-height:52px;text-align:center;font:800 26px var(--fd);font-variant-numeric:tabular-nums;padding:0 4px}
+/* abas: rótulo nunca quebra nem estoura */
+.tab{font-size:11px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* visual mais limpo: menos peso, mais respiro, uma cor forte por tela */
+h1{font-size:32px;font-weight:700}h2{font-size:25px;font-weight:700}h3{font-size:19px;font-weight:700}
+.hero h2{font-size:28px;line-height:1.05}
+.card{padding:16px;border-radius:8px}
+.col{gap:14px}
+.kv{font-size:32px;font-weight:700}
+.kl{font-size:13.5px}
+.tag{background:transparent;border:1px solid var(--bd);padding:1px 7px}
+.hero .tag{border-color:rgba(255,255,255,.35)}
+.btn{border-radius:6px}
+.btn.sm{border-radius:6px}
+.chip{border-radius:6px;font:600 15px var(--fb)}
+input,select,textarea{border-radius:6px}
+.figbox{border-radius:8px}
+/* em tela larga a faixa do treino volta a ser um bloco normal */
+@media (min-width:600px){.hero{margin-inline:0;border-radius:8px;padding:22px}}

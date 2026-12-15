@@ -532,11 +532,7 @@ function viewHome(){
     kpi('Treinos na semana','',' meta de '+meta+' por semana',ring(st.wk/meta,st.wk+'/'+meta).replace('<svg','<div style="margin-top:6px"><svg')+'</div>')+
     kpi('Sequência',st.streak+'<small>'+(st.streak===1?'semana':'semanas')+'</small>','seguidas com treino')+
     kpi('Volume da semana',st.vol?Math.round(st.vol).toLocaleString('pt-BR')+'<small>kg</small>':'–',dv==null?'carga × repetições':(dv>=0?'+':'')+dv+'% vs. semana passada')+
-    kpi('Séries na semana',st.sets||'–',st.wk?st.wk+' treino'+(st.wk>1?'s':'')+' feito'+(st.wk>1?'s':''):'nenhum treino ainda')+
-    kpi('Duração média',st.avgDur?st.avgDur+'<small>min</small>':'–','últimos treinos')+
     kpi('Maior carga',st.pr?st.pr.w+'<small>kg</small>':'–',st.pr?esc(st.pr.n):'registre uma série com carga')+
-    kpi('Peso',p.peso?fmtKg(+p.peso)+'<small>kg</small>':'–',wtSub(imc))+
-    kpi('Último treino',st.last?esc(st.last.day):'–',st.last?fmtD(st.last.d):'nenhum registro')+
   '</div>';
   h+='<div class="card col"><div class="row between"><h3>Esta semana</h3><span class="sm mut">segunda a domingo</span></div><div class="dots">'+
     DIAS.map(function(d,i){var today=(new Date().getDay()+6)%7===i;return '<span class="'+(st.days[i]?'on':'')+(today?' today':'')+'">'+d+'</span>'}).join('')+'</div>'+
@@ -628,7 +624,9 @@ function viewEmpty(){
 function fmtD(t){try{return new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}catch(e){return ''}}
 function viewHist(){
   var s=S.sessions,wk=s.filter(function(x){return Date.now()-x.d<7*864e5}).length;
+  var st=stats();
   return '<div class="col"><h1>Histórico</h1><p class="mut sm">'+wk+' treino'+(wk===1?'':'s')+' nos últimos 7 dias · '+s.length+' registrados</p>'+
+  (s.length?'<div class="kpis">'+kpi('Séries na semana',st.sets||'–',st.wk?st.wk+' treino'+(st.wk>1?'s':'')+' feito'+(st.wk>1?'s':''):'nenhum treino ainda')+kpi('Duração média',st.avgDur?st.avgDur+'<small>min</small>':'–','últimos treinos')+'</div>':'')+
   (s.length?s.map(function(x){return '<div class="card"><div class="row between"><b>'+esc(x.day)+' · '+esc(x.t||'')+'</b><span class="sm mut">'+fmtD(x.d)+'</span></div><p class="sm mut" style="margin-top:4px">'+x.sets+' séries · '+Math.round(x.vol||0).toLocaleString('pt-BR')+' kg de volume</p>'+
     '<details style="margin-top:6px"><summary class="sm">Detalhes</summary><div class="sm" style="margin-top:6px">'+(x.ex||[]).map(function(e){return '<p><b>'+esc(e.n)+'</b>: '+e.s.map(function(q){return (q.w?q.w+'kg×':'')+q.r}).join(' · ')+'</p>'}).join('')+'</div></details></div>'}).join(''):'<div class="card"><p class="mut">Nenhum treino registrado ainda. Conclua um treino guiado e ele aparece aqui.</p></div>')+
   '</div>';
@@ -958,7 +956,7 @@ function viewSession(){
   '<div><div class="row between" style="align-items:flex-start"><h2>'+esc(r.n)+'</h2><span class="tag">vale '+Math.round(sh[s.e]*100)+'%</span></div><p class="sm mut" style="margin-top:4px">'+esc(r.dica)+'</p></div>'+
   '<div class="card col"><div class="row between"><span><span class="big">Série '+no+'</span> <span class="mut">de '+it.sets+'</span></span><span class="tag">meta '+esc(it.reps)+'</span></div>'+
   (logs.length?'<div class="row wrap">'+logs.map(function(q,i){return '<span class="tag ok">S'+(i+1)+' '+(q.w?q.w+'kg×':'')+q.r+'</span>'}).join('')+'</div>':'')+
-  '<div class="grid2">'+(hasW?'<label>Carga (kg'+(r.h?', cada mão':'')+')<div class="stepper"><button class="btn" data-a="step" data-t="sw" data-d="-2.5" aria-label="Diminuir carga">−</button><input id="sw" type="number" inputmode="decimal" step="0.5" value="'+(w0!=null?w0:0)+'"><button class="btn" data-a="step" data-t="sw" data-d="2.5" aria-label="Aumentar carga">+</button></div></label>':'<div class="mut sm" style="align-self:center">'+(it.iso?'Sem carga':'Peso do corpo')+'</div>')+
+  '<div class="steps">'+(hasW?'<label>Carga (kg'+(r.h?', cada mão':'')+')<div class="stepper"><button class="btn" data-a="step" data-t="sw" data-d="-2.5" aria-label="Diminuir carga">−</button><input id="sw" type="number" inputmode="decimal" step="0.5" value="'+(w0!=null?w0:0)+'"><button class="btn" data-a="step" data-t="sw" data-d="2.5" aria-label="Aumentar carga">+</button></div></label>':'<div class="mut sm" style="align-self:center">'+(it.iso?'Sem carga':'Peso do corpo')+'</div>')+
   '<label>'+(it.iso?'Segundos':'Repetições')+'<div class="stepper"><button class="btn" data-a="step" data-t="sr" data-d="-1" aria-label="Menos">−</button><input id="sr" type="number" inputmode="numeric" value="'+r0+'"><button class="btn" data-a="step" data-t="sr" data-d="1" aria-label="Mais">+</button></div></label></div>'+
   '<button class="btn pri lg" data-a="setdone">Concluir série</button></div>'+
   ''+((!logs.length&&varsFor(it,s.items).length)?'<button class="btn lg" data-a="varmodal" data-s="1" data-v="'+s.e+'">Aparelho ocupado? Ver variações ('+varsFor(it,s.items).length+')</button>':'')+'<div class="row"><button class="btn grow" data-a="prevex"'+(prevIdx(s)<0?' disabled':'')+'>Anterior</button><button class="btn grow" data-a="skipex">Pular exercício</button></div>'+
