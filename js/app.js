@@ -737,14 +737,44 @@ function viewDieta(){
   var dt=S.nut.diet;
   if(dt){
     var vi=Math.min(UI.dv||0,dt.variants.length-1),V=dt.variants[vi];
-    h+='<h3>Plano do Claude</h3><div class="card col"><b>'+esc(dt.title)+'</b>'+(dt.note?'<p class="sm mut">'+esc(dt.note)+'</p>':'')+
+    h+='<h3>'+(dt.by==='claude'?'Plano do Claude':'Sua dieta')+'</h3><div class="card col"><b>'+esc(dt.title)+'</b>'+(dt.note?'<p class="sm mut">'+esc(dt.note)+'</p>':'')+
     (dt.variants.length>1?'<div class="chips">'+dt.variants.map(function(v,i){return '<button class="chip'+(i===vi?' on':'')+'" data-a="dvar" data-v="'+i+'">'+esc(v.name)+'</button>'}).join('')+'</div>':'')+
     V.meals.map(function(m,mi){var ks=m.items.reduce(function(a,b){return a+b.k},0);return '<div class="col dmeal"><div class="row between"><b>'+(m.time?esc(m.time)+' · ':'')+esc(m.name)+'</b><span class="sm mut">'+fmt(ks)+' kcal</span></div><p class="sm mut">'+m.items.map(function(x){return esc(x.n)+(x.q?' ('+esc(x.q)+')':'')}).join(', ')+'</p><button class="btn sm" data-a="regmeal" data-v="'+mi+'">Registrar esta refeição</button></div>'}).join('')+
-    '<button class="btn" data-a="askdiet">Pedir ajuste ao Claude</button></div>';
+    '<div class="row wrap"><button class="btn" data-a="gendiet">Remontar pelo app</button>'+(S.sample?'<button class="btn" data-a="askdiet">Pedir ajuste ao Claude</button>':'')+'</div></div>';
   }else{
-    h+='<div class="card col"><b>Dieta personalizada</b><p class="sm mut">O Claude monta uma dieta com seus dados do perfil e seus treinos (dias de treino com mais carboidrato, por exemplo).</p><button class="btn pri" data-a="askdiet">Pedir dieta ao Claude</button></div>';
+    h+='<div class="card col"><b>Monte sua dieta</b><p class="sm mut">O app monta um cardápio com as metas do seu perfil e alimentos do dia a dia, com opção para dia de treino e de descanso. Funciona sem internet e sem IA.</p><button class="btn pri" data-a="gendiet">Montar minha dieta</button>'+(S.sample?'<button class="btn" data-a="askdiet">Pedir ao Claude</button>':'')+'</div>';
   }
   return h+'</div>';
+}
+/* ---------- Dieta automática: sem IA, a partir das metas do perfil e da lista de alimentos ---------- */
+function food(n){for(var i=0;i<FOODS.length;i++)if(FOODS[i][0]===n)return FOODS[i];return null}
+var PLUR={unidade:'unidades',fatia:'fatias','filé':'filés',concha:'conchas',pote:'potes',scoop:'scoops',copo:'copos','xícara':'xícaras',lata:'latas',ovo:'ovos',ovos:'ovos',prato:'pratos',bife:'bifes',punhado:'punhados'};
+function qtyTxt(q,m){if(m===1)return q;
+  var g=/\((\d+) (g|ml)\)/.exec(q),u=/^(\d+) (\S+)(.*?)( \(|$)/.exec(q),gr=g?' ('+Math.round(+g[1]*m)+' '+g[2]+')':'';
+  if(u&&PLUR[u[2]]&&!/^col/.test(u[2])){var n=+u[1]*m,i=Math.floor(n),h=n-i>0,w=u[2];return (i===0?'meio '+w:i+' '+(i>1?PLUR[w]:w)+(h?' e meio':''))+u[3]+gr}
+  if(g)return Math.round(+g[1]*m)+' '+g[2];return String(m).replace('.',',')+' × '+q}
+var MAXM={'Ovo mexido':2,'Iogurte natural':1.5,'Granola':2,'Whey protein':1.5,'Queijo minas frescal':2,'Pão francês':3,'Tapioca':2,'Aveia em flocos':2.5,'Pão integral de forma':2,'Banana prata':2};
+var MINM={'Pão francês':1,'Tapioca':1,'Banana prata':1};
+function fItem(n,m){var f=food(n);return f?{n:f[0],q:qtyTxt(f[1],m),k:Math.round(f[2]*m),p:r1(f[3]*m),c:r1(f[4]*m),f:r1(f[5]*m)}:null}
+var DIET_T=[
+ {name:'Café da manhã',time:'07:30',sh:.25,pr:['Ovo mexido','Iogurte natural','Ovo mexido'],cb:['Pão francês','Tapioca','Aveia em flocos'],fx:['Banana prata','Mamão','Morango','Café preto sem açúcar']},
+ {name:'Almoço',time:'12:30',sh:.35,pr:['Peito de frango grelhado','Patinho grelhado','Tilápia grelhada'],cb:['Arroz branco cozido','Arroz integral cozido','Arroz branco cozido'],fx:['Feijão carioca cozido','Salada de folhas e tomate','Azeite']},
+ {name:'Lanche',time:'16:00',sh:.15,pr:['Iogurte natural','Queijo minas frescal','Whey protein'],cb:['Granola','Pão integral de forma','Banana prata'],fx:[]},
+ {name:'Jantar',time:'20:00',sh:.25,pr:['Peito de frango grelhado','Tilápia grelhada','Carne moída refogada'],cb:['Batata-doce cozida','Arroz branco cozido','Mandioca cozida'],fx:['Brócolis cozido','Salada de folhas e tomate']}
+];
+function dietMeal(T,v,kcal,prot){
+  var fx=T.fx.filter(function(n,i){return T.name!=='Café da manhã'||n==='Café preto sem açúcar'||i===v%3}).map(function(n){return fItem(n,1)}).filter(Boolean);
+  var base=fx.reduce(function(a,b){return {k:a.k+b.k,p:a.p+b.p}},{k:0,p:0});
+  var pn=T.pr[v%T.pr.length],cn=T.cb[v%T.cb.length],P=food(pn),C=food(cn),best=null;
+  for(var mp=MINM[pn]||.5;mp<=(MAXM[pn]||2.5);mp+=.5)for(var mc=MINM[cn]||.5;mc<=(MAXM[cn]||4);mc+=.5){
+    var k=base.k+P[2]*mp+C[2]*mc,pp=base.p+P[3]*mp+C[3]*mc,e=Math.abs(k-kcal)/kcal+Math.abs(pp-prot)/Math.max(prot,10)*.8;
+    if(!best||e<best.e)best={e:e,mp:mp,mc:mc}}
+  return {name:T.name,time:T.time,items:[fItem(pn,best.mp),fItem(cn,best.mc)].concat(fx)};
+}
+function dietGen(){
+  var G=goals(),mk=function(name,f,v){return {name:name,meals:DIET_T.map(function(T){return dietMeal(T,v,G.kcal*f*T.sh,G.prot*T.sh)})}};
+  return normDiet({title:'Dieta do app',note:'Montada pelo app com as metas do seu perfil ('+fmt(G.kcal)+' kcal e '+fmt(G.prot)+' g de proteína por dia). É uma estimativa geral: ajuste as porções pela fome e pelo peso, e procure um nutricionista se tiver alguma condição de saúde.',
+   variants:[mk('Dia de treino',1,0),mk('Dia de descanso',.9,1),mk('Outra opção',1,2)],by:'app',updatedAt:Date.now()});
 }
 function todayCard(){
   var G=goals(),d=nutDay(dkey(0)),t=dayTot(d),m=catMood(),left=Math.round(G.kcal-t.k);
@@ -812,7 +842,7 @@ function viewClaude(){
      '<div class="sugs">'+SUGS.map(function(s,i){return '<button class="chip" data-a="sug" data-v="'+i+'">'+esc(s)+'</button>'}).join('')+'</div>')+
    '<label>Seu pedido<textarea id="chat-in" placeholder="Ex.: quero um treino A/B/C/D de 4 dias, sem leg press">'+esc(c.text)+'</textarea></label>'+
    '<div class="row"><button class="btn pri grow" data-a="ask"'+(c.busy?' disabled':'')+'>Enviar</button>'+(c.busy?'<button class="btn" data-a="stopask">Parar</button>':'')+'</div>'
-  ):'<div class="card"><p>Em breve: conectar o seu próprio Claude.</p><p class="sm mut" style="margin-top:6px">Na próxima versão, cada pessoa entra com o e-mail e liga o próprio Claude ao app. Aí ele monta e ajusta o treino e a dieta por aqui. Por enquanto, monte e edite o plano nas abas Treino e Perfil.</p></div>')+
+  ):'<div class="card"><p>Em breve: conectar o seu próprio Claude.</p><p class="sm mut" style="margin-top:6px">O app já monta o treino (pelo seu perfil) e a dieta (aba Dieta) sozinho, sem IA. Quem tiver Claude vai poder ligá-lo ao app para personalizar mais.</p></div>')+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+'</div>';
 }
 function whoHTML(){
@@ -1114,6 +1144,7 @@ document.addEventListener('click',function(ev){
   else if(a==='gsave'){S.nut.goals={kcal:Math.round(num('g-k',0)),water:Math.round(num('g-w',0)),prot:Math.round(num('g-p',0)),carb:Math.round(num('g-c',0)),fat:Math.round(num('g-f',0))};saveNut();UI.modal=null;render()}
   else if(a==='greset'){S.nut.goals=null;saveNut();UI.modal=null;render()}
   else if(a==='dvar'){UI.dv=+v;render()}
+  else if(a==='gendiet'){var gd=dietGen();if(gd){S.nut.diet=gd;UI.dv=0;saveNut()}render()}
   else if(a==='regmeal'){var dt2=S.nut.diet,V2=dt2&&dt2.variants[Math.min(UI.dv||0,dt2.variants.length-1)],mm=V2&&V2.meals[+v];if(mm){var rk=dkey(UI.nd),mk2=mealKey(mm.name);mm.items.forEach(function(x){addItem(rk,mk2,{n:x.n,q:x.q,k:x.k,p:x.p,c:x.c,f:x.f})});render()}}
   else if(a==='askdiet'){UI.tab='claude';UI.chat.text=S.nut.diet?'Ajuste a dieta: ':'Monte uma dieta para o meu objetivo, com um plano para dia de treino e outro para dia de descanso.';render();window.scrollTo(0,0)}
   else if(a==='time'){UI.modal={t:'time',x:20};render()}
