@@ -1096,12 +1096,13 @@ var AIS=[
   ['Em perplexity.ai, abra <b>Plugins</b> no menu lateral.','Toque em <b>Adicionar personalizado</b>, depois <b>Adicionar conector MCP</b> e escolha <b>Remoto</b>.','Dê o nome Meu Treino e cole o endereço. Em <b>Avançado</b>, deixe a autenticação em <b>OAuth</b>.','Marque o aviso, adicione e toque em <b>Conectar</b>. Entre com o seu e-mail do app e toque em <b>Permitir</b>.']],
  ['Le Chat (Mistral)','Pelo site.',
   ['Abra a página <b>Conectores</b> e toque em <b>Adicionar conector</b>.','Escolha <b>Conector MCP personalizado</b>, dê o nome MeuTreino (sem espaço) e cole o endereço.','Toque em <b>Conectar</b>, entre com o seu e-mail do app e toque em <b>Permitir</b>.']],
- ['Muse (Meta)','O Muse pede um código do app (client ID). Use o texto pronto abaixo: ele já tem o endereço e o código.',
-  ['Toque em <b>Copiar texto para o Muse</b>, aqui embaixo.','Numa conversa com o Muse, cole o texto e envie.','Se ele pedir o <b>client ID</b>, use o código do texto, e não o seu e-mail. Se pedir um client secret, deixe em branco.','Na tela do Meu Treino, entre com o seu e-mail do app e toque em <b>Permitir</b>.'],'muse']
+ ['Muse (Meta)','O Muse mostra uma tela com dois campos: o endereço do servidor e o <b>ID do cliente</b>. No ID do cliente vai o código do Muse abaixo, e não o seu e-mail.',
+  ['Numa conversa com o Muse, peça para adicionar um conector personalizado.','No campo do servidor, cole o endereço (botão <b>Copiar endereço</b>, acima).','No campo <b>ID do cliente</b>, cole o código do Muse (botão <b>Copiar código do Muse</b>, aqui embaixo).','Toque em <b>Adicionar</b>. Na tela do Meu Treino, entre com o seu e-mail do app e toque em <b>Permitir</b>.'],'muse']
 ];
 function museId(){var c=window.MT_CONFIG||{};return /^[0-9a-f-]{36}$/.test(c.MUSE_CLIENT_ID||'')?c.MUSE_CLIENT_ID:''}
-function museMsg(){return 'Conecte o servidor MCP "Meu Treino".\nEndereço (URL): '+mcpUrl()+'\nAutenticação: OAuth\nClient ID: '+museId()+'\nClient secret: deixe em branco\nDepois abra a tela de login do Meu Treino para eu entrar com o meu e-mail.'}
-function museBox(){if(!museId())return '';return '<div class="mcpurl" style="white-space:pre-wrap">'+esc(museMsg())+'</div><button class="btn" data-a="copymuse">'+(UI.museCopied?'Texto copiado':'Copiar texto para o Muse')+'</button>'}
+function museMsg(){return 'Conecte o servidor MCP "Meu Treino".\nEndereço (URL): '+mcpUrl()+'\nAutenticação: OAuth\nID do cliente (client ID): '+museId()+'\nNão use o meu e-mail no ID do cliente. Depois abra a tela de login do Meu Treino para eu entrar com o meu e-mail.'}
+function museBox(){if(!museId())return '';return '<p class="sm"><b>ID do cliente (código do Muse)</b></p><div class="mcpurl">'+esc(museId())+'</div><button class="btn" data-a="copymuseid">'+(UI.museIdCopied?'Código copiado':'Copiar código do Muse')+'</button>'+
+  '<p class="xs mut">Se preferir, mande este texto na conversa com o Muse:</p><div class="mcpurl" style="white-space:pre-wrap">'+esc(museMsg())+'</div><button class="btn" data-a="copymuse">'+(UI.museCopied?'Texto copiado':'Copiar texto para o Muse')+'</button>'}
 function mcpCard(){
   var u=mcpUrl();if(!u)return '<div class="card"><p class="sm mut">O app já monta o treino (pelo seu perfil) e a dieta (aba Dieta) sozinho, sem IA.</p></div>';
   return '<div class="card col"><b>Endereço do Meu Treino</b>'+
@@ -1506,6 +1507,8 @@ document.addEventListener('click',function(ev){
   else if(a==='verify'){verifyCode()}
   else if(a==='copymcp'){var cu=mcpUrl(),done=function(){UI.copied=true;render();setTimeout(function(){UI.copied=false;render()},2500)};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(cu).then(done).catch(function(){UI.err='Não consegui copiar. Toque e segure o endereço para copiar.';render()});else{UI.err='Toque e segure o endereço para copiar.';render()}}
+  else if(a==='copymuseid'){var mi=museId(),di=function(){UI.museIdCopied=true;UI.museOpen=true;render();setTimeout(function(){UI.museIdCopied=false;render()},2500)};UI.museOpen=true;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(mi).then(di).catch(function(){UI.err='Não consegui copiar. Toque e segure o código para copiar.';render()});else{UI.err='Toque e segure o código para copiar.';render()}}
   else if(a==='copymuse'){var mm=museMsg(),dn=function(){UI.museCopied=true;UI.museOpen=true;render();setTimeout(function(){UI.museCopied=false;render()},2500)};UI.museOpen=true;
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(mm).then(dn).catch(function(){UI.err='Não consegui copiar. Toque e segure o texto para copiar.';render()});else{UI.err='Toque e segure o texto para copiar.';render()}}
   else if(a==='resend'){sendCode(true)}
