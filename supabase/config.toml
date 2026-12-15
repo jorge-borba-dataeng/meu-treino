@@ -1,0 +1,28 @@
+# Configuração do Supabase para o Meu Treino (RASCUNHO, não aplicado).
+# Os valores de verdade (SMTP, segredos) ficam no painel do Supabase, nunca aqui.
+project_id = "meu-treino"
+
+[auth]
+# Endereço do app no GitHub Pages (troque pelo seu usuário/repositório).
+site_url = "https://jorge-borba-dataeng.github.io/meu-treino/"
+additional_redirect_urls = ["https://jorge-borba-dataeng.github.io/meu-treino/"]
+# Só entra quem for convidado: cadastro aberto desligado.
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+# Login com código de 6 dígitos por e-mail (sem senha).
+otp_length = 6
+otp_expiry = 600
+
+[auth.oauth_server]
+# Liga o servidor OAuth do Supabase para o Claude de cada pessoa se conectar ao app.
+enabled = true
+# Página de consentimento servida pelo próprio app (caminho relativo ao site_url).
+authorization_url_path = "oauth/consent.html"
+# O Claude se registra sozinho como cliente (registro dinâmico).
+allow_dynamic_registration = true
+
+[functions.mcp]
+# A função valida o token OAuth ela mesma (withOAuthProtectedResource).
+verify_jwt = false

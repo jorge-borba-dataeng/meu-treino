@@ -1,0 +1,11 @@
+# Nunca suba segredos nem dados pessoais
+.env
+.env.*
+*.local
+supabase/.temp/
+supabase/.branches/
+backups/
+*backup*.json
+node_modules/
+_site/
+.DS_Store

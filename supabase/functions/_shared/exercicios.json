@@ -1,0 +1,481 @@
+{
+ "gerado_de": "js/app.js (EX)",
+ "grupos": {
+  "peito": "Peito",
+  "costas": "Costas",
+  "ombros": "Ombros",
+  "biceps": "Bíceps",
+  "triceps": "Tríceps",
+  "quadriceps": "Quadríceps",
+  "posterior": "Posterior de coxa",
+  "gluteos": "Glúteos",
+  "panturrilha": "Panturrilha",
+  "abdomen": "Abdômen"
+ },
+ "exercicios": [
+  {
+   "id": "supino-barra",
+   "nome": "Supino reto (barra)",
+   "grupo": "peito",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Escápulas juntas e pés firmes. Desça a barra até a linha do peito e empurre sem tirar o quadril do banco."
+  },
+  {
+   "id": "supino-inc-halt",
+   "nome": "Supino inclinado (halteres)",
+   "grupo": "peito",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Banco a 30°. Desça os halteres até o peito alto, com os cotovelos a cerca de 45° do tronco."
+  },
+  {
+   "id": "supino-halt",
+   "nome": "Supino reto (halteres)",
+   "grupo": "peito",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Desça devagar até sentir o peito alongar e suba aproximando os halteres sem bater um no outro."
+  },
+  {
+   "id": "flexao",
+   "nome": "Flexão de braço",
+   "grupo": "peito",
+   "tipo": "composto",
+   "equipamento": "sem equipamento",
+   "dica": "Corpo em linha reta, da cabeça aos calcanhares. Desça até o peito quase tocar o chão."
+  },
+  {
+   "id": "crucifixo",
+   "nome": "Crucifixo (halteres)",
+   "grupo": "peito",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Cotovelos levemente flexionados e fixos. Abra até alongar o peito e feche como quem abraça uma árvore."
+  },
+  {
+   "id": "voador",
+   "nome": "Voador (peck deck)",
+   "grupo": "peito",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Costas apoiadas e ombros para baixo. Feche os braços à frente do peito e segure 1 segundo."
+  },
+  {
+   "id": "crossover",
+   "nome": "Crossover (polia)",
+   "grupo": "peito",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Tronco levemente inclinado. Traga as mãos juntas à frente do umbigo contraindo o peito."
+  },
+  {
+   "id": "puxada",
+   "nome": "Puxada frontal (polia)",
+   "grupo": "costas",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Peito aberto. Puxe a barra até o queixo levando os cotovelos para baixo e para trás."
+  },
+  {
+   "id": "barra-fixa",
+   "nome": "Barra fixa",
+   "grupo": "costas",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Comece com os braços estendidos e suba até o queixo passar da barra, sem balançar o corpo."
+  },
+  {
+   "id": "remada-curvada",
+   "nome": "Remada curvada (barra)",
+   "grupo": "costas",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Tronco inclinado e coluna neutra. Leve a barra ao abdômen e os cotovelos para trás."
+  },
+  {
+   "id": "remada-sentada",
+   "nome": "Remada sentada (polia)",
+   "grupo": "costas",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Tronco firme, sem balançar. Puxe o triângulo ao abdômen juntando as escápulas."
+  },
+  {
+   "id": "remada-uni",
+   "nome": "Remada unilateral (halter)",
+   "grupo": "costas",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Apoie uma mão no banco. Puxe o halter em direção ao quadril, com o cotovelo rente ao corpo."
+  },
+  {
+   "id": "terra",
+   "nome": "Levantamento terra",
+   "grupo": "costas",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Barra rente às pernas e coluna neutra. Empurre o chão com os pés e estenda o quadril junto com o tronco."
+  },
+  {
+   "id": "pulldown-reto",
+   "nome": "Pulldown braço reto (polia)",
+   "grupo": "costas",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Braços quase retos. Leve a barra até as coxas usando as costas, não os cotovelos."
+  },
+  {
+   "id": "remada-inv",
+   "nome": "Remada invertida (barra baixa)",
+   "grupo": "costas",
+   "tipo": "composto",
+   "equipamento": "sem equipamento",
+   "dica": "Corpo reto sob uma barra firme. Puxe o peito até a barra e desça controlando."
+  },
+  {
+   "id": "desenv-halt",
+   "nome": "Desenvolvimento (halteres)",
+   "grupo": "ombros",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Abdômen firme. Empurre os halteres acima da cabeça sem arquear a lombar."
+  },
+  {
+   "id": "desenv-barra",
+   "nome": "Desenvolvimento militar (barra)",
+   "grupo": "ombros",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Glúteos e abdômen contraídos. Empurre a barra em linha reta, passando rente ao rosto."
+  },
+  {
+   "id": "lateral",
+   "nome": "Elevação lateral (halteres)",
+   "grupo": "ombros",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Cotovelos levemente flexionados. Suba até a altura dos ombros e desça devagar, sem balançar."
+  },
+  {
+   "id": "face-pull",
+   "nome": "Face pull (corda)",
+   "grupo": "ombros",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Puxe a corda em direção ao rosto abrindo os cotovelos. Ótimo para ombro posterior e postura."
+  },
+  {
+   "id": "encolhimento",
+   "nome": "Encolhimento (halteres)",
+   "grupo": "ombros",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Braços estendidos. Suba os ombros em direção às orelhas, segure 1 segundo e desça."
+  },
+  {
+   "id": "elev-frontal",
+   "nome": "Elevação frontal (halteres)",
+   "grupo": "ombros",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Suba o halter à frente até a altura dos olhos, sem impulso do tronco."
+  },
+  {
+   "id": "crucifixo-inv",
+   "nome": "Crucifixo inverso (halteres)",
+   "grupo": "ombros",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Tronco inclinado. Abra os braços para os lados trabalhando a parte de trás do ombro."
+  },
+  {
+   "id": "rosca-barra",
+   "nome": "Rosca direta (barra)",
+   "grupo": "biceps",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Cotovelos colados ao corpo. Suba a barra sem balançar o tronco e desça devagar."
+  },
+  {
+   "id": "rosca-halt",
+   "nome": "Rosca alternada (halteres)",
+   "grupo": "biceps",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Alterne os braços, girando a palma para cima durante a subida."
+  },
+  {
+   "id": "martelo",
+   "nome": "Rosca martelo (halteres)",
+   "grupo": "biceps",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Pegada neutra, palmas voltadas uma para a outra. Cotovelos fixos ao lado do corpo."
+  },
+  {
+   "id": "rosca-scott",
+   "nome": "Rosca Scott (barra W)",
+   "grupo": "biceps",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Braços apoiados no banco. Desça até quase estender, sem perder a tensão."
+  },
+  {
+   "id": "pulley",
+   "nome": "Tríceps pulley (barra)",
+   "grupo": "triceps",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Cotovelos fixos ao lado do corpo. Estenda os braços para baixo e volte controlando."
+  },
+  {
+   "id": "testa",
+   "nome": "Tríceps testa (barra W)",
+   "grupo": "triceps",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Cotovelos apontados para o teto. Desça a barra em direção à testa e estenda."
+  },
+  {
+   "id": "frances",
+   "nome": "Tríceps francês (halter)",
+   "grupo": "triceps",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Segure o halter com as duas mãos atrás da cabeça. Estenda os braços para cima."
+  },
+  {
+   "id": "mergulho",
+   "nome": "Mergulho no banco",
+   "grupo": "triceps",
+   "tipo": "isolado",
+   "equipamento": "sem equipamento",
+   "dica": "Mãos no banco atrás do corpo. Desça flexionando os cotovelos para trás e suba."
+  },
+  {
+   "id": "agach-livre",
+   "nome": "Agachamento livre (barra)",
+   "grupo": "quadriceps",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Pés na largura dos ombros, coluna neutra. Desça até as coxas ficarem paralelas ao chão e empurre o chão para subir."
+  },
+  {
+   "id": "agach-corpo",
+   "nome": "Agachamento (peso do corpo)",
+   "grupo": "quadriceps",
+   "tipo": "composto",
+   "equipamento": "sem equipamento",
+   "dica": "Joelhos acompanham a ponta dos pés. Desça com o peso nos calcanhares e suba firme."
+  },
+  {
+   "id": "goblet",
+   "nome": "Agachamento goblet (halter)",
+   "grupo": "quadriceps",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Segure um halter junto ao peito. Desça mantendo o tronco ereto."
+  },
+  {
+   "id": "leg-press",
+   "nome": "Leg press 45°",
+   "grupo": "quadriceps",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Lombar apoiada no encosto. Desça até 90° nos joelhos e não trave os joelhos ao estender."
+  },
+  {
+   "id": "extensora",
+   "nome": "Cadeira extensora",
+   "grupo": "quadriceps",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Estenda os joelhos até quase travar, segure 1 segundo e desça controlando."
+  },
+  {
+   "id": "afundo",
+   "nome": "Afundo (halteres)",
+   "grupo": "quadriceps",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Passo largo. Desça o joelho de trás em direção ao chão com o tronco ereto."
+  },
+  {
+   "id": "bulgaro",
+   "nome": "Agachamento búlgaro (halteres)",
+   "grupo": "quadriceps",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Pé de trás apoiado em um banco. Desça com o tronco levemente inclinado à frente."
+  },
+  {
+   "id": "stiff",
+   "nome": "Stiff (barra)",
+   "grupo": "posterior",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Joelhos levemente flexionados. Leve o quadril para trás deslizando a barra rente às pernas."
+  },
+  {
+   "id": "stiff-halt",
+   "nome": "Stiff (halteres)",
+   "grupo": "posterior",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Quadril para trás, coluna neutra. Desça até sentir o posterior alongar e volte contraindo os glúteos."
+  },
+  {
+   "id": "flexora",
+   "nome": "Mesa flexora",
+   "grupo": "posterior",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Quadril colado ao banco. Leve os calcanhares em direção aos glúteos e desça devagar."
+  },
+  {
+   "id": "flexora-sent",
+   "nome": "Cadeira flexora",
+   "grupo": "posterior",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Flexione os joelhos puxando o rolo para baixo, sem tirar as costas do encosto."
+  },
+  {
+   "id": "hip-thrust",
+   "nome": "Elevação pélvica (barra)",
+   "grupo": "gluteos",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Costas apoiadas no banco. Suba o quadril até o tronco ficar alinhado e contraia os glúteos no topo."
+  },
+  {
+   "id": "ponte",
+   "nome": "Ponte de glúteos",
+   "grupo": "gluteos",
+   "tipo": "isolado",
+   "equipamento": "sem equipamento",
+   "dica": "Deitado, pés no chão. Suba o quadril apertando os glúteos e segure 1 segundo."
+  },
+  {
+   "id": "pant-pe",
+   "nome": "Panturrilha em pé (máquina)",
+   "grupo": "panturrilha",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Suba o máximo que conseguir, segure 1 segundo e desça alongando bem."
+  },
+  {
+   "id": "pant-halt",
+   "nome": "Panturrilha em pé (halteres)",
+   "grupo": "panturrilha",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Em um degrau, suba na ponta dos pés e desça abaixo da linha do degrau."
+  },
+  {
+   "id": "pant-corpo",
+   "nome": "Panturrilha em pé (peso do corpo)",
+   "grupo": "panturrilha",
+   "tipo": "isolado",
+   "equipamento": "sem equipamento",
+   "dica": "Em um degrau, suba na ponta dos pés, segure e desça devagar."
+  },
+  {
+   "id": "crunch",
+   "nome": "Abdominal crunch",
+   "grupo": "abdomen",
+   "tipo": "isolado",
+   "equipamento": "sem equipamento",
+   "dica": "Lombar no chão. Suba só as escápulas contraindo o abdômen, sem puxar o pescoço."
+  },
+  {
+   "id": "prancha",
+   "nome": "Prancha",
+   "grupo": "abdomen",
+   "tipo": "isolado",
+   "equipamento": "sem equipamento",
+   "dica": "Cotovelos sob os ombros, corpo reto. Contraia abdômen e glúteos e respire normalmente."
+  },
+  {
+   "id": "elev-pernas",
+   "nome": "Elevação de pernas (barra fixa)",
+   "grupo": "abdomen",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Pendurado, suba as pernas à frente sem balançar, controlando a descida."
+  },
+  {
+   "id": "elev-chao",
+   "nome": "Elevação de pernas (deitado)",
+   "grupo": "abdomen",
+   "tipo": "isolado",
+   "equipamento": "sem equipamento",
+   "dica": "Lombar colada ao chão. Suba as pernas juntas até 90° e desça sem encostar."
+  },
+  {
+   "id": "bicicleta",
+   "nome": "Abdominal bicicleta",
+   "grupo": "abdomen",
+   "tipo": "isolado",
+   "equipamento": "sem equipamento",
+   "dica": "Leve o cotovelo ao joelho oposto alternando os lados, com ritmo controlado."
+  },
+  {
+   "id": "pike",
+   "nome": "Flexão pike (ombros)",
+   "grupo": "ombros",
+   "tipo": "composto",
+   "equipamento": "sem equipamento",
+   "dica": "Quadril alto, formando um V invertido. Desça a cabeça entre as mãos e empurre de volta."
+  },
+  {
+   "id": "chinup",
+   "nome": "Barra fixa supinada (chin-up)",
+   "grupo": "biceps",
+   "tipo": "composto",
+   "equipamento": "máquina ou barra",
+   "dica": "Palmas voltadas para você, mãos na largura dos ombros. Suba até o queixo passar da barra sentindo o bíceps."
+  },
+  {
+   "id": "stiff-uni",
+   "nome": "Stiff unilateral (peso do corpo)",
+   "grupo": "posterior",
+   "tipo": "composto",
+   "equipamento": "sem equipamento",
+   "dica": "Apoie-se em uma perna e leve a outra para trás, inclinando o tronco com a coluna reta. Volte contraindo o glúteo."
+  },
+  {
+   "id": "coice-polia",
+   "nome": "Coice na polia (glúteo)",
+   "grupo": "gluteos",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Apoie as mãos na torre, tronco firme. Leve a perna para trás sem arquear a lombar e aperte o glúteo."
+  },
+  {
+   "id": "step-up",
+   "nome": "Subida no banco (step-up)",
+   "grupo": "gluteos",
+   "tipo": "composto",
+   "equipamento": "halteres",
+   "dica": "Pé inteiro apoiado no banco. Suba empurrando com a perna da frente, sem impulso da perna de trás."
+  },
+  {
+   "id": "abdutora",
+   "nome": "Cadeira abdutora",
+   "grupo": "gluteos",
+   "tipo": "isolado",
+   "equipamento": "máquina ou barra",
+   "dica": "Costas apoiadas. Abra as pernas contra a resistência, segure 1 segundo e feche devagar."
+  },
+  {
+   "id": "pant-sent",
+   "nome": "Panturrilha sentado (halter nos joelhos)",
+   "grupo": "panturrilha",
+   "tipo": "isolado",
+   "equipamento": "halteres",
+   "dica": "Sentado, apoie o halter sobre os joelhos. Suba os calcanhares ao máximo, segure e desça alongando."
+  }
+ ]
+}

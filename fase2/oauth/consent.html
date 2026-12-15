@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- RASCUNHO da fase 3: página onde a pessoa autoriza o próprio Claude a acessar o Meu Treino.
+     Vai para a raiz do site como oauth/consent.html quando a fase 3 for publicada.
+     Precisa de: vendor/supabase.js (supabase-js copiado para o repositório) e js/config.js
+     com SUPABASE_URL e SUPABASE_ANON_KEY (a anon key é pública por natureza; o RLS protege os dados). -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conectar o Claude ao Meu Treino</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+<main id="app" class="col" style="padding:24px;max-width:480px;margin:0 auto">
+  <h1>Conectar o Claude</h1>
+  <p id="msg" class="mut">Carregando…</p>
+  <div id="acoes" class="col" hidden>
+    <p>O <b id="cliente">Claude</b> quer ver seu perfil, seus treinos e suas sessões, e salvar treinos novos que você pedir para ele montar.</p>
+    <button id="ok" class="btn pri lg">Permitir</button>
+    <button id="nao" class="btn lg">Não permitir</button>
+  </div>
+</main>
+<script src="../vendor/supabase.js"></script>
+<script src="../js/config.js"></script>
+<script>
+(async function () {
+  const msg = document.getElementById('msg');
+  const id = new URLSearchParams(location.search).get('authorization_id');
+  if (!id) { msg.textContent = 'Link de autorização inválido.'; return; }
+  const sb = supabase.createClient(window.MT_CONFIG.SUPABASE_URL, window.MT_CONFIG.SUPABASE_ANON_KEY);
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session) {
+    // Sem login: manda para o app entrar com o código por e-mail e voltar para cá.
+    location.href = '../index.html#entrar?volta=' + encodeURIComponent(location.pathname + location.search);
+    return;
+  }
+  const { data, error } = await sb.auth.oauth.getAuthorizationDetails(id);
+  if (error) { msg.textContent = 'Não consegui abrir este pedido. Tente conectar de novo pelo Claude.'; return; }
+  if (!data.authorization_id) { location.href = data.redirect_url; return; } // já autorizado antes
+  document.getElementById('cliente').textContent = (data.client && data.client.name) || 'Claude';
+  msg.textContent = 'Você está entrando como ' + s.session.user.email + '.';
+  document.getElementById('acoes').hidden = false;
+  async function responder(aprova) {
+    const r = aprova ? await sb.auth.oauth.approveAuthorization(id) : await sb.auth.oauth.denyAuthorization(id);
+    if (r.error) { msg.textContent = 'Algo deu errado. Tente de novo.'; return; }
+    location.href = r.data.redirect_url;
+  }
+  document.getElementById('ok').onclick = () => responder(true);
+  document.getElementById('nao').onclick = () => responder(false);
+})();
+</script>
+</body>
+</html>
