@@ -48,41 +48,65 @@ Deno.serve(
       const handler = createMcpHandler(() => {
         const server = new McpServer({ name: 'meu-treino', version: '0.1.0' })
 
-        server.registerTool('ver_perfil', {
-          description: 'Mostra o perfil de treino da pessoa: idade, peso, altura, objetivo, nível, dias por semana, tempo e onde treina.',
+        // Uma conta pode ter mais de um perfil no app; sem 'perfil', vale o principal (o primeiro da lista).
+        const Perfil = z.string().regex(/^[a-z0-9]{1,24}$/).optional()
+          .describe('Id do perfil (veja listar_perfis). Sem ele, usa o perfil principal da conta.')
+        const perfilDe = async (perfil?: string) => {
+          if (perfil) return perfil
+          const { data } = await supabase.rpc('perfil_principal')
+          return (data as string) || 'p1'
+        }
+        const doc = async (path: string) => {
+          const { data, error } = await supabase.from('docs').select('data, updated_at').eq('path', path).maybeSingle()
+          if (error) throw error
+          return data
+        }
+
+        server.registerTool('listar_perfis', {
+          description: 'Lista os perfis da conta no app (ex.: a pessoa e alguém da família no mesmo celular).',
           inputSchema: z.object({}),
           annotations: { readOnlyHint: true },
         }, async () => {
-          const { data, error } = await supabase.from('profiles').select('*').maybeSingle()
-          return error ? erro('Não consegui ler o perfil.') : texto(data ?? { aviso: 'A pessoa ainda não preencheu o perfil no app.' })
+          try { return texto((await doc('meta'))?.data ?? { profiles: [] }) } catch { return erro('Não consegui ler os perfis.') }
+        })
+
+        server.registerTool('ver_perfil', {
+          description: 'Mostra o perfil de treino: idade, peso, altura, objetivo, nível, dias por semana, tempo e onde treina.',
+          inputSchema: z.object({ perfil: Perfil }),
+          annotations: { readOnlyHint: true },
+        }, async ({ perfil }) => {
+          try {
+            const d = await doc('prof_' + await perfilDe(perfil))
+            return texto(d?.data ?? { aviso: 'A pessoa ainda não preencheu o perfil no app.' })
+          } catch { return erro('Não consegui ler o perfil.') }
         })
 
         server.registerTool('ver_treino_atual', {
           description: 'Mostra o treino que está em uso no app agora.',
-          inputSchema: z.object({}),
+          inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
-        }, async () => {
-          const { data, error } = await supabase.from('docs').select('data, updated_at').eq('kind', 'plan').maybeSingle()
-          return error ? erro('Não consegui ler o treino atual.') : texto(data ?? { aviso: 'Nenhum treino salvo ainda.' })
+        }, async ({ perfil }) => {
+          try { return texto((await doc('plan_' + await perfilDe(perfil))) ?? { aviso: 'Nenhum treino salvo ainda.' }) } catch { return erro('Não consegui ler o treino atual.') }
         })
 
         server.registerTool('ultimos_treinos', {
           description: 'Lista os 3 últimos treinos montados (na mão, pelo app ou pelo Claude), do mais novo para o mais antigo.',
-          inputSchema: z.object({}),
+          inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
-        }, async () => {
+        }, async ({ perfil }) => {
           const { data, error } = await supabase.from('workout_plans')
-            .select('id, origem, titulo, plano, observacao, criado_em').order('criado_em', { ascending: false }).limit(3)
+            .select('id, origem, titulo, plano, observacao, criado_em').eq('perfil', await perfilDe(perfil))
+            .order('criado_em', { ascending: false }).limit(3)
           return error ? erro('Não consegui ler o histórico.') : texto(data)
         })
 
         server.registerTool('sessoes_recentes', {
           description: 'Lista as últimas sessões de treino feitas, com cargas e repetições, para ajustar a progressão.',
-          inputSchema: z.object({ limite: z.number().int().min(1).max(30).default(10) }),
+          inputSchema: z.object({ perfil: Perfil, limite: z.number().int().min(1).max(30).default(10) }),
           annotations: { readOnlyHint: true },
-        }, async ({ limite }) => {
+        }, async ({ perfil, limite }) => {
           const { data, error } = await supabase.from('sessions')
-            .select('feito_em, dia, data').order('feito_em', { ascending: false }).limit(limite)
+            .select('d, data').eq('perfil', await perfilDe(perfil)).order('d', { ascending: false }).limit(limite)
           return error ? erro('Não consegui ler as sessões.') : texto(data)
         })
 
@@ -99,15 +123,16 @@ Deno.serve(
 
         server.registerTool('salvar_treino', {
           description: 'Salva um treino novo montado pelo Claude. Ele vira o treino atual no app e entra no histórico (o app guarda os 3 últimos). Confirme o treino com a pessoa antes de salvar.',
-          inputSchema: z.object({ plano: Plano, observacao: z.string().max(280).optional() }),
+          inputSchema: z.object({ plano: Plano, observacao: z.string().max(280).optional(), perfil: Perfil }),
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-        }, async ({ plano, observacao }) => {
+        }, async ({ plano, observacao, perfil }) => {
           const { data, error } = await supabase.rpc('salvar_treino', {
             p_plano: { ...plano, updatedAt: Date.now() },
             p_origem: 'claude',
             p_observacao: observacao ?? null,
+            p_perfil: perfil ?? null,
           })
-          return error ? erro('Não consegui salvar o treino.') : texto({ ok: true, id: data, aviso: 'Treino salvo. Ele aparece no app na próxima vez que abrir.' })
+          return error ? erro('Não consegui salvar o treino.') : texto({ ok: true, id: data, aviso: 'Treino salvo. Ele já aparece no app.' })
         })
 
         return server

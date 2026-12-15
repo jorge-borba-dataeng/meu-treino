@@ -2,7 +2,14 @@
 
 App de treino, dieta e academias perto de você. Funciona no celular como app instalado (PWA), abre sem internet e guarda os dados no próprio aparelho. Nas próximas fases ganha login por e-mail, banco no Supabase e a conexão com o Claude de cada pessoa.
 
-## O que tem nesta versão (fase 1)
+## O que tem nesta versão
+
+Fase 2 (login e nuvem):
+- Entrar com o e-mail e um código, sem senha. Só entra quem foi convidado.
+- Treinos, pesos, cargas, dieta e histórico salvos na conta e iguais em todos os aparelhos.
+- Sem login, tudo continua funcionando só no aparelho.
+
+Fase 1:
 
 - Instala na tela inicial do Android (e do iPhone, pelo menu Compartilhar).
 - Abre sem internet: o service worker guarda o app, as fontes e a lista de academias.
@@ -16,7 +23,9 @@ App de treino, dieta e academias perto de você. Funciona no celular como app in
 ```
 index.html, manifest.webmanifest, sw.js   app e instalação
 css/  js/  fonts/  icons/  data/           o que vai para o site
-supabase/migrations/                       banco (rascunho, não aplicado)
+js/cloud.js                                sincronização com o Supabase
+vendor/                                    supabase-js (MIT), copiado sem CDN
+supabase/migrations/                       banco
 supabase/functions/mcp/                    servidor MCP para o Claude (rascunho)
 fase2/oauth/consent.html                   página de autorizar o Claude (rascunho)
 docs/                                      desenho das fases 2 e 3

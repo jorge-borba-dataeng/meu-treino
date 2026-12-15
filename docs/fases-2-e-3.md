@@ -2,29 +2,36 @@
 
 ## Fase 2: login e banco
 
-- Login sem senha: a pessoa digita o e-mail e recebe um código de 6 dígitos (Supabase Auth, OTP por e-mail).
-- Cadastro aberto desligado. Novas pessoas entram por convite (Authentication > Users > Invite).
-- E-mail enviado por SMTP próprio (Resend ou Brevo). A senha SMTP fica só no painel do Supabase.
-- O app troca `localStorage` por Supabase com cache local: continua abrindo sem internet e sincroniza quando volta.
-- Na primeira entrada, o app oferece subir os dados do aparelho (perfil, plano, pesos, sessões) para a conta.
-- CSP do `index.html` passa a liberar `connect-src https://<projeto>.supabase.co`.
-- `supabase-js` vai copiado para `vendor/` (sem CDN), mantendo a regra de só carregar arquivos do próprio app.
+- Login sem senha: a pessoa digita o e-mail e recebe um código (Supabase Auth, OTP por e-mail). O app pede o código com `shouldCreateUser: false`, então só entra quem já foi convidado.
+- Cadastro aberto desligado. Novas pessoas entram por convite (Authentication > Users > Invite ou Add user).
+- E-mail: enquanto não houver SMTP próprio, o envio padrão do Supabase só entrega para os e-mails da equipe do projeto e tem limite baixo por hora. Para convidar outras pessoas, configure SMTP (Resend ou Brevo). A senha SMTP fica só no painel do Supabase.
+- O modelo de e-mail de "Magic Link" precisa mostrar `{{ .Token }}` para o código aparecer.
+- O login é opcional: sem conta, o app segue salvando só no aparelho, como na fase 1.
+- Ao entrar pela primeira vez, se a conta está vazia, o app envia os dados do aparelho (perfis, planos, pesos, cargas, dieta e histórico). Se a conta e o aparelho têm dados, o app pergunta qual lado manter.
+- Mudanças feitas em outro aparelho chegam na hora (Supabase Realtime), e o app confere de novo ao voltar para a tela.
+- `js/cloud.js` imita a pequena API de documentos que o app já usava e grava em `docs` e `sessions`.
+- CSP do `index.html` libera só `https://` e `wss://` do projeto Supabase em `connect-src`.
+- `supabase-js` (MIT) vai copiado em `vendor/`, sem CDN.
 
 ### Tabelas (`supabase/migrations/20261215000000_inicial.sql`)
 
 | Tabela | O que guarda | Quem acessa |
 |---|---|---|
-| profiles | perfil de treino (um por conta) | só o dono |
-| docs | treino atual, pesos, últimas cargas, dieta (mesmo formato do app) | só o dono |
-| sessions | treinos feitos, com cargas e repetições | só o dono |
-| workout_plans | histórico dos treinos montados, com origem manual, app ou claude | só o dono; o banco mantém os 3 últimos |
-| gyms | lista de academias | qualquer pessoa logada lê; ninguém grava pelo app |
+| docs | um documento por caminho: `meta` (lista de perfis) e `prof_`, `plan_`, `wt_`, `last_`, `nut_` + id do perfil | só o dono |
+| sessions | treinos feitos, com cargas e repetições, por perfil | só o dono |
+| workout_plans | histórico dos treinos montados, com origem manual, app ou claude | só o dono; o banco mantém os 3 últimos por perfil |
 | user_api_keys | chave própria da Anthropic, cifrada | ninguém pelo navegador; só a Edge Function |
 | claude_usage | uso do chat dentro do app | dono lê; Edge Function grava |
 
-A função `salvar_treino(plano, origem)` grava o treino no histórico e já o coloca como treino atual, numa transação. Um gatilho apaga os mais antigos e deixa 3 por pessoa.
+Funções:
+- `registrar_treino(perfil, origem, plano)`: usada pelo app. Edições manuais seguidas (até 2 horas) contam como um treino só.
+- `salvar_treino(plano, origem, observacao, perfil)`: usada pelo Claude (MCP). Grava no histórico e coloca como treino atual, numa transação.
+- `perfil_principal()`: o primeiro perfil da conta, usado quando o Claude não diz qual.
+- `apagar_perfil(perfil)`: apaga documentos, sessões e histórico de um perfil.
 
-Testado num Postgres local (PGlite): com 5 treinos salvos ficam os 3 últimos; uma pessoa não vê nem grava dados da outra; sem login nada é acessível; a tabela de chaves não abre nem para o dono; o histórico não pode ser editado.
+A lista de academias continua no arquivo estático `data/gyms.json`.
+
+Testado num Postgres local (PGlite): ficam os 3 últimos treinos por perfil; duas edições manuais seguidas viram uma entrada; uma pessoa não vê nem grava dados da outra; caminhos fora do padrão são recusados; sem login nada é acessível; a tabela de chaves não abre nem para o dono; o histórico não pode ser editado.
 
 ## Fase 3: cada pessoa conecta o próprio Claude (MCP)
 

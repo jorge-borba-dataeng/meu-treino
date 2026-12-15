@@ -314,7 +314,9 @@ function W(kind,data){
   wq=wq.then(function(){return C.doc(kind+'_'+pid).set(data)}).catch(fail);
 }
 function putMeta(){lsPut('meta',S.meta);if(!S.C)return;var C=S.C,m=JSON.parse(JSON.stringify(S.meta));wq=wq.then(function(){return C.doc('meta').set(m)}).catch(fail)}
-function savePlan(){S.plan.updatedAt=Date.now();S.plan.by='app';W('plan',S.plan)}
+function savePlan(orig){orig=orig||'manual';S.plan.updatedAt=Date.now();S.plan.by=orig;W('plan',S.plan);regPlan(orig)}
+/* histórico na nuvem dos 3 últimos treinos montados (edições seguidas contam como um só) */
+function regPlan(orig){if(!S.cloud||!S.C||!S.plan)return;var c=S.cloud,pid=S.pid,pl=JSON.parse(JSON.stringify(S.plan));wq=wq.then(function(){return c.registrarTreino(pid,orig,pl)}).catch(function(){})}
 
 /* ---------- Plano ---------- */
 function normItem(it){
@@ -415,6 +417,7 @@ function viewProfile(){
   var imc=p.peso&&p.alt?(p.peso/Math.pow(p.alt/100,2)).toFixed(1):'';
   return '<div class="col">'+
   '<div><h1>'+(first?'Vamos montar seu treino':'Seu perfil')+'</h1><p class="mut sm" style="margin-top:6px">Os dados abaixo definem exercícios, séries, repetições e a carga inicial sugerida. Tudo fica salvo no app.</p></div>'+
+  (first?acctCard(true):'')+
   '<div class="card col">'+
   '<label>Nome (opcional)<input id="pf-nome" value="'+esc(p.nome||'')+'" autocomplete="off"></label>'+
   '<div class="grid2"><label>Sexo'+sel('pf-sexo',[['M','Masculino'],['F','Feminino'],['O','Outro']],p.sexo)+'</label>'+
@@ -434,7 +437,7 @@ function viewProfile(){
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
   (first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">Montar meu treino</button>':
    '<div class="col"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Salvar e remontar o plano</button><button class="btn lg" data-a="saveprofile" data-gen="0">Salvar só o perfil</button></div>')+
-  (first?'':backupCard())+
+  (first?'':acctCard(false)+backupCard())+
   (first?'':(UI.confirmDel?'<div class="card col"><p class="sm">Excluir este perfil apaga o plano, as cargas e o histórico dele. Isso não pode ser desfeito.</p><div class="row"><button class="btn bad grow" data-a="delyes">Excluir de vez</button><button class="btn grow" data-a="delno">Cancelar</button></div></div>':'<button class="btn bad sm" data-a="delask">Excluir este perfil</button>'))+
   '</div>';
 }
@@ -1033,7 +1036,7 @@ function ask(msg){
     var reply=(res&&res.reply)?String(res.reply):'Pronto.',applied=false,dapplied=false;
     if(res&&res.plan){
       var np=normPlan(Object.assign({},res.plan,{by:'claude',updatedAt:Date.now()}));
-      if(np){S.plan=np;UI.day=0;W('plan',np);applied=true}
+      if(np){S.plan=np;UI.day=0;W('plan',np);regPlan('claude');applied=true}
       else reply+='\n\n(O plano que veio estava incompleto, então não alterei nada.)';
     }
     if(res&&res.diet){
@@ -1128,7 +1131,7 @@ document.addEventListener('click',function(ev){
   else if(a==='addmodal'){UI.modal={t:'add',g:'peito'};render()}
   else if(a==='addg'){UI.modal={t:'add',g:v};render()}
   else if(a==='addto'){var e3=EXBY[D.id],pr3=presc(e3,S.profile),d3=planDay();if(d3.items.length<14){d3.items.push({ex:e3.id,sets:pr3.sets,reps:pr3.reps,rest:pr3.rest});savePlan()}UI.modal=null;render()}
-  else if(a==='regen'){S.plan=gen(S.profile);UI.day=0;savePlan();render()}
+  else if(a==='regen'){S.plan=gen(S.profile);UI.day=0;savePlan('app');render()}
   else if(a==='saveprofile'){
     var p={nome:($('#pf-nome').value||'').trim().slice(0,40),sexo:$('#pf-sexo').value,nasc:($('#pf-nasc').value||'').trim(),idade:Math.round((S.profile&&S.profile.idade)||0),peso:num('pf-peso',0),alt:Math.round(num('pf-alt',0)),obj:$('#pf-obj').value,nivel:$('#pf-nivel').value,dias:+$('#pf-dias').value,tempo:+$('#pf-tempo').value,local:$('#pf-local').value};
     if(p.nasc){var ag=ageFrom(p.nasc);if(ag==null||ag<14||ag>90){UI.err='Confira a data de nascimento: o app aceita idades de 14 a 90 anos.';render();return}p.idade=ag}
@@ -1136,7 +1139,7 @@ document.addEventListener('click',function(ev){
     if(p.idade<14||p.idade>90||p.peso<30||p.peso>250||p.alt<120||p.alt>230){UI.err='Confira idade, peso e altura: algum valor está fora do intervalo aceito.';render();return}
     UI.err='';S.profile=p;W('prof',p);logWeight(p.peso);
     var mp=S.meta.profiles.filter(function(x){return x.id===S.pid})[0];if(mp&&mp.name!==p.nome){mp.name=p.nome;putMeta()}
-    if(D.gen==='1'||!S.plan){S.plan=gen(p);UI.day=0;savePlan()}
+    if(D.gen==='1'||!S.plan){S.plan=gen(p);UI.day=0;savePlan('app')}
     UI.tab='inicio';render();window.scrollTo(0,0);
   }
   else if(a==='wtadd'){
@@ -1183,6 +1186,13 @@ document.addEventListener('click',function(ev){
   else if(a==='sug'){ask(SUGS[+v])}
   else if(a==='ask'){var ta=$('#chat-in');ask(ta?ta.value:UI.chat.text)}
   else if(a==='stopask'){if(ctl)ctl.abort()}
+  else if(a==='sendcode'){sendCode()}
+  else if(a==='verify'){verifyCode()}
+  else if(a==='acctback'){UI.acct={step:'email',email:UI.acct?UI.acct.email:'',code:'',msg:''};render()}
+  else if(a==='logout'){var sbo=sbClient();stopCloud();UI.acct={step:'email',email:'',code:'',msg:''};if(sbo)sbo.auth.signOut().catch(function(){});render()}
+  else if(a==='synccloud'){if(S.cloud)attach(S.cloud)}
+  else if(a==='syncup'){if(S.cloud)upload(S.cloud)}
+  else if(a==='syncretry'){if(S.uid){var ru={id:S.uid,email:S.user?S.user.email:''};stopCloud();startCloud(ru)}}
 });
 
 /* ---------- Perfis e conexão com o banco do app (o Claude também grava aqui) ---------- */
@@ -1215,61 +1225,136 @@ function switchTo(id){
 }
 function delProfile(){
   var id=S.pid,ids=S.sesIds.slice();
-  if(S.C){var C=S.C;wq=wq.then(function(){
-    var ops=[C.doc('prof_'+id).delete(),C.doc('plan_'+id).delete(),C.doc('last_'+id).delete(),C.doc('nut_'+id).delete(),C.doc('wt_'+id).delete()];
-    ids.forEach(function(x){ops.push(C.doc('hist_'+id).collection('items').doc(x).delete())});
-    return Promise.all(ops);
-  }).catch(fail)}
+  if(S.C&&S.cloud){var cl=S.cloud;wq=wq.then(function(){return cl.apagarPerfil(id)}).catch(fail)}
   ['prof:','plan:','last:','hist:','nut:','wt:'].forEach(function(k){var o=lsAll();delete o[k+id];try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}});
   S.meta.profiles=S.meta.profiles.filter(function(x){return x.id!==id});
   if(!S.meta.profiles.length)S.meta.profiles=[{id:'p'+Date.now().toString(36),name:''}];
   putMeta();UI.confirmDel=false;switchTo(S.meta.profiles[0].id);
 }
-function bootstrap(db,isOwner){
-  var C=S.C;
-  var finish=function(prof,plan,last,hist){
-    var meta={profiles:[{id:'p1',name:(prof&&prof.nome)||''}]};
-    var ops=[C.doc('meta').set(meta)];
-    if(prof)ops.push(C.doc('prof_p1').set(prof));
-    if(plan)ops.push(C.doc('plan_p1').set(plan));
-    if(last)ops.push(C.doc('last_p1').set(last));
-    (hist||[]).forEach(function(h){ops.push(C.doc('hist_p1').collection('items').add(h))});
-    return Promise.all(ops);
-  };
-  var job;
-  if(isOwner&&S.uid){
-    job=Promise.all([db.doc('profile/main').get(),db.doc('plan/current').get(),db.doc('state/last').get(),db.collection('sessions').orderBy('d','desc').limit(30).get()]).then(function(r){
-      return finish(r[0].exists?r[0].data():null,r[1].exists?r[1].data():null,r[2].exists?r[2].data():null,r[3].docs.map(function(d){return d.data()}));
+/* ---------- Conta e sincronização (Supabase) ---------- */
+var SB=null,unsubMeta=null;
+function sbClient(){
+  if(SB)return SB;
+  var cf=window.MT_CONFIG;
+  if(!window.supabase||!window.MTCloud||!cf||!cf.SUPABASE_URL||!cf.SUPABASE_ANON_KEY)return null;
+  try{SB=window.supabase.createClient(cf.SUPABASE_URL,cf.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'meutreino.auth'}})}catch(e){SB=null}
+  return SB;
+}
+function temLocal(){var o=lsAll();return (S.meta.profiles||[]).some(function(p){return o['prof:'+p.id]||o['plan:'+p.id]||(o['hist:'+p.id]||[]).length})}
+function stopCloud(){
+  unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];
+  if(unsubMeta){try{unsubMeta()}catch(e){}unsubMeta=null}
+  if(S.cloud){try{S.cloud.close()}catch(e){}}
+  S.cloud=null;S.C=null;S.uid=null;S.user=null;UI.sync='';
+}
+function startCloud(user){
+  if(S.cloud&&S.cloud.uid===user.id)return;
+  stopCloud();
+  var c=window.MTCloud.create(sbClient(),user.id);
+  S.cloud=c;S.uid=user.id;S.user={email:user.email||''};UI.sync='checking';render();
+  c.temDados().then(function(tem){
+    if(S.cloud!==c)return;
+    if(tem){
+      if(temLocal()&&lsAll().syncedUid!==user.id){UI.sync='choose';render()}
+      else attach(c);
+    }else upload(c);
+  }).catch(function(){if(S.cloud!==c)return;UI.sync='off';render()});
+}
+function upload(c){
+  UI.sync='uploading';render();
+  uploadLocal(c).then(function(){if(S.cloud===c)attach(c)}).catch(function(){
+    if(S.cloud!==c)return;UI.sync='off';UI.err='Não consegui enviar seus dados para a nuvem. Eles continuam neste aparelho.';render();
+  });
+}
+/* manda perfis, planos, pesos, cargas, dieta e histórico deste aparelho para a conta */
+function uploadLocal(c){
+  var o=lsAll(),m=JSON.parse(JSON.stringify(S.meta)),jobs=[];
+  m.profiles.forEach(function(p){
+    var lg=p.id==='p1',old={prof:'profile/main',plan:'plan/current',last:'state/last'};
+    ['prof','plan','wt','last','nut'].forEach(function(k){
+      var v=o[k+':'+p.id];if(v==null&&lg&&old[k])v=o[old[k]];
+      if(v!=null)jobs.push(function(){return c.doc(k+'_'+p.id).set(v)});
     });
-  }else job=finish(null,null,null,null);
-  job.catch(function(){UI.err='Não consegui preparar seus dados na nuvem do app.';render()});
+    var h=o['hist:'+p.id]||(lg?o['sessions']:null);
+    if(Array.isArray(h)&&h.length)jobs.push(function(){return c.substituirSessoes(p.id,h)});
+    var pl=normPlan(o['plan:'+p.id]||(lg?o['plan/current']:null));
+    if(pl)jobs.push(function(){return c.registrarTreino(p.id,pl.by==='claude'?'claude':'app',pl).catch(function(){})});
+  });
+  jobs.push(function(){return c.doc('meta').set(m)});
+  return jobs.reduce(function(pr,f){return pr.then(f)},Promise.resolve());
+}
+function attach(c){
+  if(S.cloud!==c)return;
+  lsPut('syncedUid',c.uid);
+  S.C=c;UI.sync='on';
+  if(unsubMeta){try{unsubMeta()}catch(e){}}
+  unsubMeta=c.doc('meta').onSnapshot(function(sn){
+    if(S.cloud!==c||!sn.exists)return;
+    var m=sn.data();
+    if(m&&Array.isArray(m.profiles)&&m.profiles.length){S.meta=m;lsPut('meta',m)}
+    if(!S.meta.profiles.some(function(x){return x.id===S.pid})){S.pid=S.meta.profiles[0].id;lsPut('pid',S.pid);loadLocal()}
+    if(S.subPid!==S.pid)subscribe();
+    if(!UI.session&&!UI.rest)render();
+  },function(){});
+  subscribe();render();
 }
 function connect(){
-  if(!window.claude||!window.claude.use)return;
-  window.claude.use('sample').then(function(sm){S.sample=sm;if(!UI.session)render()}).catch(function(){});
-  window.claude.use('user').catch(function(){return null}).then(function(u){
-    S.user=u;return u&&u.id?u.id().catch(function(){return null}):null;
-  }).then(function(uid){
-    S.uid=uid||null;return window.claude.use('db');
-  }).then(function(db){
-    if(!db)return;
-    S.db=db;S.C=db.collection(S.uid?'data/users/'+S.uid:'app');
-    db.doc('gyms/list').onSnapshot(function(sn){if(sn.exists){S.gyms=sn.data();lsPut('gyms',S.gyms);if(!UI.session&&!UI.rest&&!UI.modal&&UI.tab==='inicio')render()}},function(){});
-    var first=true;
-    S.C.doc('meta').onSnapshot(function(sn){
-      if(sn.exists){
-        var m=sn.data();
-        if(m&&Array.isArray(m.profiles)&&m.profiles.length){S.meta=m;lsPut('meta',m)}
-        if(!S.meta.profiles.some(function(x){return x.id===S.pid})){S.pid=S.meta.profiles[0].id;lsPut('pid',S.pid);loadLocal()}
-        if(S.subPid!==S.pid)subscribe();
-        if(!UI.session&&!UI.rest)render();
-      }else if(first&&!sn.metadata.fromCache){
-        first=false;
-        Promise.resolve(S.user&&S.user.isOwner?S.user.isOwner():false).catch(function(){return false}).then(function(own){bootstrap(db,!!own)});
-      }
-    },function(){});
-  }).catch(function(){});
+  var sb=sbClient();if(!sb)return;
+  sb.auth.onAuthStateChange(function(ev,ses){
+    setTimeout(function(){
+      if(ev==='SIGNED_OUT'){stopCloud();render()}
+      else if(ses&&ses.user)startCloud(ses.user);
+    },0);
+  });
 }
+function okEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
+function otpErr(e){
+  var m=String((e&&(e.code||''))+' '+(e&&e.message||''));
+  if(/otp_disabled|signups? not allowed|user.?not.?found/i.test(m))return 'Este e-mail ainda não tem acesso. Por enquanto o app é só para convidados.';
+  if(/rate|too many|over_email_send/i.test(m))return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
+  return 'Não consegui mandar o código agora. Tente de novo em instantes.';
+}
+function sendCode(){
+  var A=UI.acct,el=$('#acct-email');A.email=(el?el.value:A.email).trim().toLowerCase();
+  if(!okEmail(A.email)){A.msg='Confira o e-mail.';render();return}
+  if(A.busy)return;A.busy=true;A.msg='';render();
+  sbClient().auth.signInWithOtp({email:A.email,options:{shouldCreateUser:false}}).then(function(r){
+    A.busy=false;
+    if(r.error){A.msg=otpErr(r.error);render();return}
+    A.step='code';A.code='';render();setTimeout(function(){var c=$('#acct-code');if(c)c.focus()},60);
+  }).catch(function(){A.busy=false;A.msg='Sem conexão agora. Tente de novo em instantes.';render()});
+}
+function verifyCode(){
+  var A=UI.acct,el=$('#acct-code'),code=(el?el.value:A.code||'').replace(/\D/g,'');
+  if(!/^\d{6,8}$/.test(code)){A.msg='Confira o código que chegou no seu e-mail.';render();return}
+  if(A.busy)return;A.busy=true;A.msg='';render();
+  sbClient().auth.verifyOtp({email:A.email,token:code,type:'email'}).then(function(r){
+    A.busy=false;
+    if(r.error){A.msg=/expired|invalid|otp/i.test(String(r.error.code||'')+r.error.message)?'Código errado ou vencido. Confira ou peça outro.':'Não consegui confirmar agora. Tente de novo.';render();return}
+    UI.acct={step:'email',email:'',code:'',msg:''};
+    if(r.data&&r.data.user)startCloud(r.data.user);
+  }).catch(function(){A.busy=false;A.msg='Sem conexão agora. Tente de novo em instantes.';render()});
+}
+function acctCard(first){
+  if(!sbClient())return '';
+  var A=UI.acct||(UI.acct={step:'email',email:'',code:'',msg:''}),msg=A.msg?'<p class="sm" style="color:var(--warn)">'+esc(A.msg)+'</p>':'';
+  if(S.cloud){
+    if(UI.sync==='choose')return '<div class="card col"><b>Quais dados você quer manter?</b><p class="sm mut">Sua conta já tem treinos salvos na nuvem, e este aparelho também tem. Escolha um lado.</p>'+
+      '<div class="col"><button class="btn pri" data-a="synccloud">Usar os da nuvem</button><button class="btn" data-a="syncup">Enviar os deste aparelho</button></div>'+
+      '<p class="xs mut">Enviar troca os perfis da nuvem pelos deste aparelho. Usar os da nuvem troca os deste aparelho pelos da conta.</p></div>';
+    var st={on:'Seus treinos estão salvos na nuvem e aparecem em qualquer aparelho em que você entrar.',uploading:'Enviando os dados deste aparelho para a sua conta…',checking:'Conferindo seus dados na nuvem…',off:'Não consegui falar com a nuvem agora. O app segue salvando neste aparelho.'}[UI.sync]||'';
+    return '<div class="card col"><b>Sua conta</b><p class="sm">'+esc(S.user&&S.user.email||'')+'</p><p class="sm mut">'+st+'</p><div class="row">'+(UI.sync==='off'?'<button class="btn sm" data-a="syncretry">Tentar de novo</button>':'')+'<button class="btn sm" data-a="logout">Sair da conta</button></div></div>';
+  }
+  if(A.step==='code')return '<div class="card col"><b>Digite o código</b><p class="sm mut">Mandei um código para <b>'+esc(A.email)+'</b>. Ele vale por alguns minutos.</p>'+
+    '<input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" value="'+esc(A.code||'')+'">'+msg+
+    '<div class="row"><button class="btn pri grow" data-a="verify"'+(A.busy?' disabled':'')+'>'+(A.busy?'Conferindo…':'Entrar')+'</button><button class="btn grow" data-a="acctback">Outro e-mail</button></div></div>';
+  return '<div class="card col"><b>'+(first?'Já tem conta? Entre para trazer seus treinos':'Salvar na nuvem')+'</b>'+
+    (first?'':'<p class="sm mut">Entrando com o seu e-mail, seus treinos ficam guardados e aparecem em qualquer aparelho. Por enquanto o acesso é só para convidados.</p>')+
+    '<input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" value="'+esc(A.email||'')+'">'+msg+
+    '<button class="btn'+(first?'':' pri')+'" data-a="sendcode"'+(A.busy?' disabled':'')+'>'+(A.busy?'Enviando…':'Receber código por e-mail')+'</button></div>';
+}
+document.addEventListener('input',function(e){var t=e.target;if(!t||!UI.acct)return;if(t.id==='acct-email')UI.acct.email=t.value;else if(t.id==='acct-code')UI.acct.code=t.value});
+document.addEventListener('keydown',function(e){var t=e.target;if(e.key!=='Enter'||!t)return;if(t.id==='acct-email'){e.preventDefault();sendCode()}else if(t.id==='acct-code'){e.preventDefault();verifyCode()}});
 render();
 requestAnimationFrame(frame);
 connect();
