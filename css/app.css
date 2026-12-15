@@ -230,3 +230,8 @@ details.aiw{border-top:1px solid var(--bd);padding:10px 0}details.aiw summary{cu
 i.lg.me{background:#2563eb;border-color:#fff}
 .okt{color:var(--ok)}
 .gme{display:block;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25)}
+
+/* Dieta salva no topo da aba Dieta e sugestões no adicionar */
+.dcard{gap:8px}.dfull summary{min-height:36px;display:flex;align-items:center}.dfull[open] summary{margin-bottom:4px}
+.ditem{gap:10px;padding:2px 0}.dhint{margin:0;line-height:1.4}
+.dsug{gap:6px}.dsug .kl{margin-top:6px}
