@@ -6,5 +6,5 @@ window.MT_CONFIG = {
   // CAPTCHA do login: 'hcaptcha' ou 'turnstile'. A site key é pública; a secret key fica só no Supabase.
   // Site key vazia = sem CAPTCHA. Ligue o CAPTCHA no Supabase só depois de publicar com a site key preenchida.
   CAPTCHA_PROVIDER: 'turnstile',
-  CAPTCHA_SITE_KEY: ''
+  CAPTCHA_SITE_KEY: '0x4AAAAAAGxRmlIFE5KNDKb5'
 };
