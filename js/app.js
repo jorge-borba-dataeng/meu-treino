@@ -626,7 +626,7 @@ function gen(p){
 /* ---------- Telas ---------- */
 function nav(){
   var IC={inicio:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',dieta:'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 1.5-3 3-3M15 7c0-2-1.5-3-3-3"/>',treino:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',claude:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',perfil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
-  var T=[['inicio','Início'],['treino','Treino'],['dieta','Dieta'],['claude','Claude'],['hist','Histórico'],['perfil','Perfil']];
+  var T=[['inicio','Início'],['treino','Treino'],['dieta','Dieta'],['claude',S.sample?'Claude':'IA'],['hist','Histórico'],['perfil','Perfil']];
   return '<nav class="nav" aria-label="Seções">'+T.map(function(t){return '<button class="tab'+(UI.tab===t[0]?' on':'')+'" data-a="tab" data-v="'+t[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[t[0]]+'</svg>'+t[1]+'</button>'}).join('')+'</nav>';
 }
 function sel(id,opts,val){return '<select id="'+id+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(o[0])===String(val)?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'}
@@ -758,7 +758,7 @@ function viewHome(){
     '<div class="row" style="gap:16px">'+plateSVG(nd.name,ni,104)+'<div class="grow"><h2>'+esc(nd.title)+'</h2><p class="sm" style="opacity:.9">'+nd.items.length+' exercícios · '+nd.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div></div>'+
     '<button class="btn lg" data-a="startday" data-v="'+ni+'">Começar agora</button>'+
     (pl.days.length>1?'<div class="row wrap" style="gap:6px"><span class="xs" style="opacity:.85">Ou escolha:</span>'+pl.days.map(function(d,i){return i===ni?'':'<button class="chip sm herochip" data-a="startday" data-v="'+i+'">'+esc(d.name)+'</button>'}).join('')+'</div>':'')+'</section>';
-  }else h+='<div class="card col"><p>Você ainda não tem um plano de treino.</p><button class="btn pri" data-a="tab" data-v="claude">Pedir ao Claude</button></div>';
+  }else h+='<div class="card col"><p>Você ainda não tem um plano de treino.</p><button class="btn pri" data-a="tab" data-v="claude">'+askAI()+'</button></div>';
   h+=todayCard();
   var dv=st.pvol>0?Math.round((st.vol-st.pvol)/st.pvol*100):null,imc=imcInfo(p);
   h+='<div class="kpis">'+
@@ -802,7 +802,7 @@ function viewGyms(){
   var h='<section class="col"><h3>Academias perto de você</h3><div class="card col"><label class="xs mut" for="gym-ref">Estou em (ponto de referência)</label>'+sel('gym-ref',[['gps','Minha localização (GPS)']].concat(REFS.map(function(r,i){return [i,r[0]]})),gpsHome()?'gps':ri)+
     '<button class="btn sm" data-a="gps">'+(gpsHome()?'Atualizar minha localização':'Usar minha localização')+'</button>'+
     '<p class="xs mut" id="gpsmsg">'+(gpsHome()?'Usando a localização do celular (fica só neste aparelho). ':'Toque em "Usar minha localização" ou escolha o bairro mais perto. ')+'A lista mostra as 12 academias mais próximas.</p></div>';
-  if(!rows.length)return h+'<div class="card"><p>Nenhuma academia salva ainda.</p><p class="sm mut" style="margin-top:6px">Peça ao Claude na conversa: "busque academias perto de [seu bairro] e diga quais aceitam Wellhub".</p></div></section>';
+  if(!rows.length)return h+'<div class="card"><p>Nenhuma academia salva ainda.</p><p class="sm mut" style="margin-top:6px">Peça '+(S.sample?'ao Claude':'à sua IA')+' na conversa: "busque academias perto de [seu bairro] e diga quais aceitam Wellhub".</p></div></section>';
   var maxd=Math.max.apply(null,rows.map(function(r){return r.d})),steps=[0.5,1,2,3,5,10,20,50],R=steps.filter(function(s){return s>=maxd})[0]||Math.ceil(maxd),sc=130/R;
   var si=Math.min(UI.gym||0,rows.length-1),sel_=rows[si];
   var svg='<svg class="radar" viewBox="0 0 320 320" role="img" aria-label="Mapa esquemático: distância e direção das academias a partir do ponto escolhido">'+
@@ -839,7 +839,7 @@ function viewPlan(){
   var pl=S.plan,p=S.profile,d=planDay(),di=pl.days.indexOf(d);
   var status=S.dbState==='ok'?'':'';
   return '<div class="col">'+
-  '<div class="row between"><div class="grow"><h1>'+esc(p&&p.nome?'Olá, '+p.nome:pl.title)+'</h1><p class="mut sm">'+esc(pl.title)+' · '+pl.days.length+' dias'+(pl.by==='claude'?' · montado pelo Claude':'')+'</p></div></div>'+
+  '<div class="row between"><div class="grow"><h1>'+esc(p&&p.nome?'Olá, '+p.nome:pl.title)+'</h1><p class="mut sm">'+esc(pl.title)+' · '+pl.days.length+' dias'+(pl.by==='claude'?(S.sample?' · montado pelo Claude':' · montado pela IA'):'')+'</p></div></div>'+
   '<div class="chips" role="tablist">'+pl.days.map(function(x,i){return '<button class="chip'+(i===di?' on':'')+'" data-a="day" data-v="'+i+'"><span class="pdot" style="background:'+PLATE[i%PLATE.length][0]+'"></span>Treino '+esc(x.name)+'</button>'}).join('')+'</div>'+
   '<div><h2>'+esc(d.name)+' · '+esc(d.title)+'</h2><p class="mut sm">'+d.items.length+' exercícios · '+d.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div>'+
   '<button class="btn pri lg" data-a="start">Começar treino guiado</button>'+
@@ -847,12 +847,12 @@ function viewPlan(){
     var r=rx(it);
     return '<button class="card ex" data-a="open" data-v="'+i+'"><span class="thumb">'+figSVG(r.a)+'</span><span class="grow"><span class="nm">'+esc(r.n)+'</span><br><span class="sm mut">'+it.sets+' × '+esc(it.reps)+' · '+it.rest+'s'+(wTxt(r,it)?' · '+esc(wTxt(r,it)):'')+'</span></span></button>';
   }).join('')+'</div>'+
-  '<div class="row wrap"><button class="btn sm" data-a="addmodal">+ Adicionar exercício</button><button class="btn sm" data-a="tab" data-v="claude">Pedir ao Claude</button></div>'+
+  '<div class="row wrap"><button class="btn sm" data-a="addmodal">+ Adicionar exercício</button><button class="btn sm" data-a="tab" data-v="claude">'+askAI()+'</button></div>'+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
   '</div>';
 }
 function viewEmpty(){
-  return '<div class="col"><h1>Sem treino ainda</h1><p class="mut">Seu perfil está salvo, mas não há plano. Gere um a partir do perfil ou peça ao Claude.</p><button class="btn pri lg" data-a="regen">Gerar plano pelo perfil</button><button class="btn lg" data-a="tab" data-v="claude">Pedir ao Claude</button></div>';
+  return '<div class="col"><h1>Sem treino ainda</h1><p class="mut">Seu perfil está salvo, mas não há plano. Gere um a partir do perfil ou peça '+(S.sample?'ao Claude':'à sua IA')+'.</p><button class="btn pri lg" data-a="regen">Gerar plano pelo perfil</button><button class="btn lg" data-a="tab" data-v="claude">'+askAI()+'</button></div>';
 }
 function fmtD(t){try{return new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}catch(e){return ''}}
 function viewHist(){
@@ -975,7 +975,7 @@ function viewDieta(){
   var dt=S.nut.diet;
   if(dt){
     var vi=Math.min(UI.dv||0,dt.variants.length-1),V=dt.variants[vi];
-    h+='<h3>'+(dt.by==='claude'?'Plano do Claude':'Sua dieta')+'</h3><div class="card col"><b>'+esc(dt.title)+'</b>'+(dt.note?'<p class="sm mut">'+esc(dt.note)+'</p>':'')+
+    h+='<h3>'+(dt.by==='claude'?(S.sample?'Plano do Claude':'Plano da IA'):'Sua dieta')+'</h3><div class="card col"><b>'+esc(dt.title)+'</b>'+(dt.note?'<p class="sm mut">'+esc(dt.note)+'</p>':'')+
     (dt.variants.length>1?'<div class="chips">'+dt.variants.map(function(v,i){return '<button class="chip'+(i===vi?' on':'')+'" data-a="dvar" data-v="'+i+'">'+esc(v.name)+'</button>'}).join('')+'</div>':'')+
     V.meals.map(function(m,mi){var ks=m.items.reduce(function(a,b){return a+b.k},0);return '<div class="col dmeal"><div class="row between"><b>'+(m.time?esc(m.time)+' · ':'')+esc(m.name)+'</b><span class="sm mut">'+fmt(ks)+' kcal</span></div><p class="sm mut">'+m.items.map(function(x){return esc(x.n)+(x.q?' ('+esc(x.q)+')':'')}).join(', ')+'</p><button class="btn sm" data-a="regmeal" data-v="'+mi+'">Registrar esta refeição</button></div>'}).join('')+
     '<div class="row wrap"><button class="btn" data-a="gendiet">Remontar pelo app</button>'+(S.sample?'<button class="btn" data-a="askdiet">Pedir ajuste ao Claude</button>':'')+'</div></div>';
@@ -1074,7 +1074,8 @@ function estimate(txt,file){
 var SUGS=['Monte um ABC de hipertrofia com foco em peito e costas','Troque os exercícios de barra por halteres','Inclua mais ombro e braço no dia A','Faça um treino de 40 minutos para hoje','Monte uma dieta para o meu objetivo, com dia de treino e dia de descanso','Quero uma dieta simples e barata, fácil de preparar'];
 function viewClaude(){
   var c=UI.chat;
-  return '<div class="col"><div><h1>Falar com o Claude</h1><p class="mut sm" style="margin-top:6px">Peça como quiser. O Claude monta ou ajusta o treino (aba Treino) e a dieta (aba Dieta).</p></div>'+
+  return '<div class="col">'+(S.sample?'<div><h1>Falar com o Claude</h1><p class="mut sm" style="margin-top:6px">Peça como quiser. O Claude monta ou ajusta o treino (aba Treino) e a dieta (aba Dieta).</p></div>':
+  '<div><h1>Conectar a sua IA</h1><p class="mut sm" style="margin-top:6px">Ligue o Meu Treino ao assistente de IA que você usa. Ele monta ou ajusta o treino (aba Treino) e a dieta (aba Dieta), e o resultado aparece aqui.</p></div>')+
   (S.sample?(
    (c.turns.length?'<div class="col" style="gap:8px">'+c.turns.map(function(t){return '<div class="bub '+(t.role==='user'?'u':'a')+'">'+esc(t.content)+'</div>'}).join('')+(c.busy?'<div class="bub a mut">Montando…</div>':'')+'</div>':
      '<div class="sugs">'+SUGS.map(function(s,i){return '<button class="chip" data-a="sug" data-v="'+i+'">'+esc(s)+'</button>'}).join('')+'</div>')+
@@ -1085,17 +1086,29 @@ function viewClaude(){
 }
 /* Fase 3: cada pessoa liga o próprio Claude ao app como conector (MCP). */
 function mcpUrl(){var c=window.MT_CONFIG||{};return c.SUPABASE_URL?c.SUPABASE_URL.replace(/\/+$/,'')+'/functions/v1/mcp':''}
+function askAI(){return S.sample?'Pedir ao Claude':'Pedir à sua IA'}
+var AIS=[
+ ['Claude','Funciona no plano grátis, no app e no site. É o que já testamos.',
+  ['No Claude, abra <b>Configurações</b> e depois <b>Conectores</b>.','Toque em <b>Adicionar conector personalizado</b>, dê o nome Meu Treino e cole o endereço.','Entre com o seu e-mail do app e toque em <b>Permitir</b>.']],
+ ['ChatGPT','Só pelo site, no computador. A opção depende do plano: no Pro o ChatGPT só lê os dados e não consegue salvar treino ou dieta.',
+  ['Em chatgpt.com, abra <b>Plugins</b> no menu lateral.','Toque em <b>+</b> e escolha <b>Adicionar servidor MCP personalizado</b>.','Dê o nome Meu Treino, cole o endereço e escolha a autenticação <b>OAuth</b>.','Marque o aviso, crie e instale. Entre com o seu e-mail do app e toque em <b>Permitir</b>.','Numa conversa nova, digite <b>@</b> e escolha Meu Treino.']],
+ ['Perplexity','Pelo site, no computador.',
+  ['Em perplexity.ai, abra <b>Plugins</b> no menu lateral.','Toque em <b>Adicionar personalizado</b>, depois <b>Adicionar conector MCP</b> e escolha <b>Remoto</b>.','Dê o nome Meu Treino e cole o endereço. Em <b>Avançado</b>, deixe a autenticação em <b>OAuth</b>.','Marque o aviso, adicione e toque em <b>Conectar</b>. Entre com o seu e-mail do app e toque em <b>Permitir</b>.']],
+ ['Le Chat (Mistral)','Pelo site.',
+  ['Abra a página <b>Conectores</b> e toque em <b>Adicionar conector</b>.','Escolha <b>Conector MCP personalizado</b>, dê o nome MeuTreino (sem espaço) e cole o endereço.','Toque em <b>Conectar</b>, entre com o seu e-mail do app e toque em <b>Permitir</b>.']],
+ ['Muse (Meta)','A Meta ainda não explica como ligar servidores MCP no Muse, então pode não funcionar.',
+  ['Numa conversa com o Muse, peça: “Conecte o servidor MCP Meu Treino neste endereço” e cole o endereço.','Se ele abrir uma tela de login, entre com o seu e-mail do app e toque em <b>Permitir</b>.']]
+];
 function mcpCard(){
   var u=mcpUrl();if(!u)return '<div class="card"><p class="sm mut">O app já monta o treino (pelo seu perfil) e a dieta (aba Dieta) sozinho, sem IA.</p></div>';
-  return '<div class="card col"><b>Conectar o seu Claude</b>'+
-  '<p class="sm mut">Com o seu Claude conectado, você pede o treino ou a dieta na conversa com ele e o resultado aparece aqui no app.</p>'+
-  '<ol class="sm" style="margin:0;padding-left:20px;display:grid;gap:6px">'+
-  '<li>No Claude, abra <b>Configurações</b> e depois <b>Conectores</b>.</li>'+
-  '<li>Toque em <b>Adicionar conector personalizado</b>, dê o nome Meu Treino e cole o endereço abaixo.</li>'+
-  '<li>Entre com o seu e-mail do app e toque em <b>Permitir</b>.</li></ol>'+
+  return '<div class="card col"><b>Endereço do Meu Treino</b>'+
+  '<p class="sm mut">Todo assistente que aceita conectores MCP usa este mesmo endereço. Você entra com o seu e-mail do app e escolhe se permite o acesso.</p>'+
   '<div class="mcpurl">'+esc(u)+'</div>'+
-  '<button class="btn" data-a="copymcp">'+(UI.copied?'Endereço copiado':'Copiar endereço')+'</button>'+
-  '<p class="xs mut">Depois peça, por exemplo: “Monte um treino de 4 dias para mim no Meu Treino”. O Claude lê o seu perfil e salva o treino. Para a dieta: “Monte uma dieta para o meu objetivo no Meu Treino”.</p>'+
+  '<button class="btn" data-a="copymcp">'+(UI.copied?'Endereço copiado':'Copiar endereço')+'</button></div>'+
+  '<div class="card col"><b>Como conectar em cada assistente</b>'+
+  AIS.map(function(a){return '<details class="aiw"><summary>'+a[0]+'</summary><p class="xs mut">'+a[1]+'</p><ol class="sm" style="margin:0;padding-left:20px;display:grid;gap:6px">'+a[2].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol></details>'}).join('')+
+  '<p class="xs mut">Gemini e Copilot ainda não aceitam esse tipo de conexão no Brasil. Os menus podem mudar de nome com o tempo.</p></div>'+
+  '<div class="card col"><p class="xs mut">Depois de conectar, peça, por exemplo: “Monte um treino de 4 dias para mim no Meu Treino”. A IA lê o seu perfil e salva o treino. Para a dieta: “Monte uma dieta para o meu objetivo no Meu Treino”.</p>'+
   '<p class="xs mut">O app também monta o treino e a dieta sozinho, sem IA, pelas abas Treino e Dieta.</p></div>';
 }
 function whoHTML(){
@@ -1662,7 +1675,7 @@ function verifyCode(){
 function viewLogin(){
   var A=UI.acct||(UI.acct={step:'email',email:'',code:'',msg:''}),msg=A.msg?'<p class="sm" style="color:var(--warn)">'+esc(A.msg)+'</p>':'';
   var top='<div class="login-top">'+plateSVG('MT',0,64)+'<h1>Meu Treino</h1></div>',body;
-  if(CONECTAR)top+='<p class="sm">Entre com o mesmo e-mail do app para conectar o seu Claude. Depois você volta para a tela de permissão.</p>';
+  if(CONECTAR)top+='<p class="sm">Entre com o mesmo e-mail do app para conectar a sua IA. Depois você volta para a tela de permissão.</p>';
   if(S.cloud)body='<p class="mut">'+(UI.sync==='uploading'?'Preparando sua conta…':'Conferindo sua conta…')+'</p>';
   else if(A.step==='code')body='<div class="card col"><b>Digite o código</b><p class="sm mut">Mandei um código de acesso para <b>'+esc(A.email)+'</b>. Se não aparecer em um minuto, olhe o spam.</p>'+
     '<input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" value="'+esc(A.code||'')+'">'+msg+

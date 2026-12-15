@@ -1,5 +1,5 @@
 // Servidor MCP do Meu Treino.
-// Cada pessoa liga o próprio Claude em: Configurações > Conectores > Adicionar conector personalizado,
+// Cada pessoa liga o próprio assistente de IA (Claude, ChatGPT e outros que aceitam conectores MCP remotos)
 // com a URL https://<projeto>.supabase.co/functions/v1/mcp. O login é o mesmo do app (código por e-mail).
 // Tudo roda com o token da própria pessoa, então o RLS do banco garante que ela só vê e grava o que é dela.
 // Segue o modelo do guia "Deploy MCP servers" do Supabase.
@@ -124,7 +124,7 @@ Deno.serve(
 
         server.registerTool('ultimos_treinos', {
           title: 'Últimos treinos',
-          description: 'Lista os 3 últimos treinos montados (na mão, pelo app ou pelo Claude), do mais novo para o mais antigo.',
+          description: 'Lista os 3 últimos treinos montados (na mão, pelo app ou por uma IA), do mais novo para o mais antigo.',
           inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
         }, async ({ perfil }) => {
@@ -159,7 +159,7 @@ Deno.serve(
 
         server.registerTool('salvar_treino', {
           title: 'Salvar treino',
-          description: 'Salva um treino novo montado pelo Claude. Ele vira o treino atual no app e entra no histórico (o app guarda os 3 últimos). Confirme o treino com a pessoa antes de salvar.',
+          description: 'Salva um treino novo montado por você, o assistente de IA. Ele vira o treino atual no app e entra no histórico (o app guarda os 3 últimos). Confirme o treino com a pessoa antes de salvar.',
           inputSchema: z.object({ plano: Plano, observacao: z.string().max(280).optional(), perfil: Perfil }),
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
         }, async ({ plano, observacao, perfil }) => {
@@ -186,7 +186,7 @@ Deno.serve(
 
         server.registerTool('salvar_dieta', {
           title: 'Salvar dieta',
-          description: 'Salva uma dieta nova montada pelo Claude. Ela substitui a dieta atual no app; o registro do que a pessoa comeu e da água continua. Confirme a dieta com a pessoa antes de salvar. Não é orientação médica: para doenças, gestação ou restrições sérias, sugira um nutricionista.',
+          description: 'Salva uma dieta nova montada por você, o assistente de IA. Ela substitui a dieta atual no app; o registro do que a pessoa comeu e da água continua. Confirme a dieta com a pessoa antes de salvar. Não é orientação médica: para doenças, gestação ou restrições sérias, sugira um nutricionista.',
           inputSchema: z.object({ dieta: Dieta, perfil: Perfil }),
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
         }, async ({ dieta, perfil }) => {

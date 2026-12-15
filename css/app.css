@@ -231,3 +231,4 @@ input,select,textarea{border-radius:6px}
 .mcpurl{font:500 14px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:10px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 
 input.bad,select.bad{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}.fmsg{display:block;font-size:13px;color:var(--warn);margin-top:4px}
+details.aiw{border-top:1px solid var(--bd);padding:10px 0}details.aiw summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}details.aiw[open] summary{margin-bottom:6px}details.aiw p{margin:0 0 8px}
