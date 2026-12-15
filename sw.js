@@ -1,6 +1,6 @@
 /* Service worker do Meu Treino: guarda o app para abrir sem internet.
    Troque VERSION a cada publicação; o app avisa que há versão nova. */
-const VERSION = 'mt-2026-12-15-9';
+const VERSION = 'mt-2026-12-15-10';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'vendor/supabase.js', 'js/cloud.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',

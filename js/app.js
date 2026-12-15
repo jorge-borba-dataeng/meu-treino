@@ -416,8 +416,9 @@ function viewProfile(){
   var first=!S.profile;
   var imc=p.peso&&p.alt?(p.peso/Math.pow(p.alt/100,2)).toFixed(1):'';
   return '<div class="col">'+
-  '<div><h1>'+(first?'Vamos montar seu treino':'Seu perfil')+'</h1><p class="mut sm" style="margin-top:6px">Os dados abaixo definem exercícios, séries, repetições e a carga inicial sugerida. Tudo fica salvo no app.</p></div>'+
-  (first?acctCard(true):'')+
+  (first&&S.cloud?'<div><h1>Seus dados</h1><p class="mut sm" style="margin-top:6px">Só neste primeiro acesso. Com eles o app monta seu treino, a carga inicial e a sua dieta.</p></div>':
+  '<div><h1>'+(first?'Vamos montar seu treino':'Seu perfil')+'</h1><p class="mut sm" style="margin-top:6px">Os dados abaixo definem exercícios, séries, repetições e a carga inicial sugerida. Tudo fica salvo no app.</p></div>')+
+  (first&&!S.cloud?acctCard(true):'')+
   '<div class="card col">'+
   '<label>Nome (opcional)<input id="pf-nome" value="'+esc(p.nome||'')+'" autocomplete="off"></label>'+
   '<div class="grid2"><label>Sexo'+sel('pf-sexo',[['M','Masculino'],['F','Feminino'],['O','Outro']],p.sexo)+'</label>'+
@@ -435,7 +436,7 @@ function viewProfile(){
   (first?'':wtCard(p))+
   '<p class="xs mut">As cargas são estimativas gerais para a primeira semana. Comece leve, ajuste pela sua sensação e procure um profissional se tiver dor ou lesão.</p>'+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
-  (first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">Montar meu treino</button>':
+  (first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">'+(S.cloud?'Começar':'Montar meu treino')+'</button>'+(S.cloud?'<button class="btn sm ghost" data-a="logout">Entrar com outro e-mail</button>':''):
    '<div class="col"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Salvar e remontar o plano</button><button class="btn lg" data-a="saveprofile" data-gen="0">Salvar só o perfil</button></div>')+
   (first?'':acctCard(false)+backupCard())+
   '</div>';
@@ -1092,6 +1093,7 @@ function ask(msg){
 function render(){
   var app=$('#app'),h;
   if(UI.session)h=viewSession();
+  else if(!S.profile&&sbClient()&&(!S.cloud||UI.sync==='checking'||UI.sync==='uploading'||UI.sync==='choose'))h=viewLogin();
   else if(!S.profile||UI.tab==='perfil')h=viewProfile();
   else if(UI.tab==='inicio')h=viewHome();
   else if(UI.tab==='dieta')h=viewDieta();
@@ -1226,6 +1228,7 @@ document.addEventListener('click',function(ev){
   else if(a==='stopask'){if(ctl)ctl.abort()}
   else if(a==='sendcode'){sendCode()}
   else if(a==='verify'){verifyCode()}
+  else if(a==='resend'){sendCode(true)}
   else if(a==='acctback'){UI.acct={step:'email',email:UI.acct?UI.acct.email:'',code:'',msg:''};render()}
   else if(a==='logout'){var sbo=sbClient();stopCloud();UI.acct={step:'email',email:'',code:'',msg:''};if(sbo)sbo.auth.signOut().catch(function(){});render()}
   else if(a==='synccloud'){if(S.cloud)attach(S.cloud)}
@@ -1369,7 +1372,7 @@ function getCaptcha(){var C=capCfg();if(!C.k)return Promise.resolve(null);
     var opt=C.p==='turnstile'?Object.assign({sitekey:C.k,language:'pt-br',execution:'execute',appearance:'interaction-only','before-interactive-callback':function(){b.classList.add('on')}},cb)
       :Object.assign({sitekey:C.k,size:'invisible','close-callback':function(){fin(null,new Error('captcha_closed'))},'chalexpired-callback':function(){fin(null,new Error('captcha_expired'))}},cb);
     try{if(TS.id!=null){api.remove(TS.id);TS.id=null}TS.id=api.render(b,opt);api.execute(TS.id)}catch(e){fin(null,e)}})})}
-function sendCode(){
+function sendCode(again){
   var A=UI.acct,el=$('#acct-email');A.email=(el?el.value:A.email).trim().toLowerCase();
   if(!okEmail(A.email)){A.msg='Confira o e-mail.';render();return}
   if(A.busy)return;A.busy=true;A.msg='';render();
@@ -1378,7 +1381,7 @@ function sendCode(){
   return sbClient().auth.signInWithOtp({email:A.email,options:op}).then(function(r){
     A.busy=false;
     if(r.error){A.msg=otpErr(r.error);render();return}
-    A.step='code';A.code='';render();setTimeout(function(){var c=$('#acct-code');if(c)c.focus()},60);
+    A.step='code';A.code='';A.msg=again?'Mandei um código novo.':'';render();setTimeout(function(){var c=$('#acct-code');if(c)c.focus()},60);
   })}).catch(function(){A.busy=false;A.msg='Sem conexão agora. Tente de novo em instantes.';render()});
 }
 function verifyCode(){
@@ -1391,6 +1394,21 @@ function verifyCode(){
     UI.acct={step:'email',email:'',code:'',msg:''};
     if(r.data&&r.data.user)startCloud(r.data.user);
   }).catch(function(){A.busy=false;A.msg='Sem conexão agora. Tente de novo em instantes.';render()});
+}
+/* Entrada: só o e-mail e a verificação de segurança, depois o código. Os dados do perfil vêm depois, no primeiro acesso. */
+function viewLogin(){
+  var A=UI.acct||(UI.acct={step:'email',email:'',code:'',msg:''}),msg=A.msg?'<p class="sm" style="color:var(--warn)">'+esc(A.msg)+'</p>':'';
+  var top='<div class="login-top">'+plateSVG('MT',0,64)+'<h1>Meu Treino</h1></div>',body;
+  if(S.cloud)body='<p class="mut">'+(UI.sync==='uploading'?'Preparando sua conta…':'Conferindo sua conta…')+'</p>';
+  else if(A.step==='code')body='<div class="card col"><b>Digite o código</b><p class="sm mut">Mandei um código de acesso para <b>'+esc(A.email)+'</b>. Se não aparecer em um minuto, olhe o spam.</p>'+
+    '<input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" value="'+esc(A.code||'')+'">'+msg+
+    '<button class="btn pri lg" data-a="verify"'+(A.busy?' disabled':'')+'>'+(A.busy?'Conferindo…':'Entrar')+'</button>'+
+    '<div class="row"><button class="btn sm grow" data-a="resend"'+(A.busy?' disabled':'')+'>Mandar de novo</button><button class="btn sm grow" data-a="acctback">Trocar e-mail</button></div></div>';
+  else body='<div class="card col"><b>Entre com seu e-mail</b><p class="sm mut">Sem senha: você recebe um código de acesso no e-mail.</p>'+
+    '<input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" value="'+esc(A.email||'')+'">'+msg+
+    '<button class="btn pri lg" data-a="sendcode"'+(A.busy?' disabled':'')+'>'+(A.busy?'Verificando…':'Receber código')+'</button>'+
+    (capCfg().k?'<p class="xs mut">Pode aparecer uma verificação rápida de segurança antes do envio.</p>':'')+'</div>';
+  return '<div class="col login">'+top+body+'</div>';
 }
 function acctCard(first){
   if(!sbClient())return '';
