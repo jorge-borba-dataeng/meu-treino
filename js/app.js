@@ -1027,6 +1027,7 @@ function calcGoals(){
 }
 function goals(){var g=calcGoals(),o=(S.nut&&S.nut.goals)||{};return {kcal:+o.kcal||g.kcal,prot:+o.prot||g.prot,carb:+o.carb||g.carb,fat:+o.fat||g.fat,water:+o.water||g.water}}
 function mealKey(n){n=String(n||'').toLowerCase();return /caf/.test(n)?'cafe':/almo/.test(n)?'almoco':/jant/.test(n)?'jantar':/lanche|pré|pre-|pós|pos-/.test(n)?'lanche':'ceia'}
+function mealKeys(n){n=String(n||'').toLowerCase();var k=[];if(/caf/.test(n))k.push('cafe');if(/almo/.test(n))k.push('almoco');if(/jant/.test(n))k.push('jantar');if(/lanche|pré|pre-|pós|pos-/.test(n))k.push('lanche');if(/ceia/.test(n))k.push('ceia');return k.length?k:['ceia']}
 function defMeal(){var h=new Date().getHours();return h<10?'cafe':h<14?'almoco':h<18?'lanche':h<22?'jantar':'ceia'}
 function addItem(key,meal,it){var d=nutDay(key,true);d.it.push({m:meal,n:it.n,q:it.q||'',k:Math.round(it.k||0),p:r1(it.p),c:r1(it.c),f:r1(it.f),ts:Date.now()});saveNut()}
 function fmt(n){return Math.round(n).toLocaleString('pt-BR')}
@@ -1084,8 +1085,15 @@ function viewDieta(){
 }
 /* Dieta salva (pela IA ou pelo app): resumo no topo da aba e cardápio completo recolhido */
 function dietVar(){var dt=S.nut.diet;return dt?dt.variants[Math.min(UI.dv||0,dt.variants.length-1)]:null}
-function dietMealsFor(mk){var V=dietVar();return V?V.meals.filter(function(m){return mealKey(m.name)===mk}):[]}
-function dietHint(mk){var ms=dietMealsFor(mk);if(!ms.length)return '';var its=[];ms.forEach(function(m){m.items.forEach(function(x){its.push(esc(x.n))})});
+/* Algumas IAs mandam opções de uma mesma refeição como variantes de uma refeição só (Opção 1, Opção 2...). */
+function dietOpts(){var dt=S.nut.diet;return !!dt&&dt.variants.length>1&&dt.variants.every(function(v){return v.meals.length===1})}
+function dietMealsFor(mk){var dt=S.nut.diet;if(!dt)return [];var out=[];
+  if(dietOpts())dt.variants.forEach(function(v,vi){var m=v.meals[0];if(mealKeys(m.name).indexOf(mk)>-1)out.push({m:m,vi:vi,mi:0,label:v.name})});
+  else{var vi=Math.min(UI.dv||0,dt.variants.length-1);dt.variants[vi].meals.forEach(function(m,mi){if(mealKeys(m.name).indexOf(mk)>-1)out.push({m:m,vi:vi,mi:mi,label:m.name})})}
+  return out}
+function dietHint(mk){var gs=dietMealsFor(mk);if(!gs.length)return '';
+  if(dietOpts())return '<p class="sm mut dhint">Na sua dieta: '+gs.length+(gs.length>1?' opções (':' opção (')+gs.map(function(g){return esc(g.label)}).join(', ')+')</p>';
+  var its=[];gs.forEach(function(g){g.m.items.forEach(function(x){its.push(esc(x.n))})});
   return '<p class="sm mut dhint">Na sua dieta: '+its.join(', ')+'</p>'}
 function dietCard(){
   var dt=S.nut.diet;
@@ -1155,14 +1163,16 @@ function estHTML(){
   (e.note?'<p class="xs mut">'+esc(e.note)+'</p>':'')+'<button class="btn pri" data-a="festadd">Adicionar tudo ('+fmt(s)+' kcal)</button></div>';
 }
 function dietSugHTML(mk){
-  var ms=dietMealsFor(mk);if(!ms.length)return '';
-  var V=dietVar(),day=nutDay(dkey(UI.tab==='dieta'?UI.nd:0)),done={};(day.it||[]).forEach(function(x){if((x.m||'ceia')===mk)done[x.n]=1});
-  var left=0,h='<div class="card col dsug"><b>Da sua dieta</b>';
-  ms.forEach(function(m){var mi=V.meals.indexOf(m);
-    if(ms.length>1)h+='<span class="kl">'+esc(m.name)+'</span>';
-    m.items.forEach(function(x,ii){var ok=done[x.n];if(!ok)left+=x.k;
+  var gs=dietMealsFor(mk);if(!gs.length)return '';
+  var opt=dietOpts(),day=nutDay(dkey(UI.tab==='dieta'?UI.nd:0)),done={};(day.it||[]).forEach(function(x){if((x.m||'ceia')===mk)done[x.n]=1});
+  var left=0,h='<div class="card col dsug"><b>Da sua dieta</b>'+(opt?'<p class="xs mut">Escolha uma das opções.</p>':'');
+  gs.forEach(function(g){var gl=0;
+    if(gs.length>1)h+='<span class="kl">'+esc(g.label)+'</span>';
+    g.m.items.forEach(function(x,ii){var ok=done[x.n];if(!ok){left+=x.k;gl+=x.k}
       h+='<div class="row frow"><span class="grow"><b>'+esc(x.n)+'</b><br><span class="sm mut">'+esc(x.q||'')+(x.q?' · ':'')+fmt(x.k)+' kcal</span></span>'+
-      (ok?'<span class="tag okt">Adicionado</span>':'<button class="btn sm" data-a="dsadd" data-v="'+mi+':'+ii+'" aria-label="Adicionar '+esc(x.n)+'">+</button>')+'</div>'})});
+      (ok?'<span class="tag okt">Adicionado</span>':'<button class="btn sm" data-a="dsadd" data-v="'+g.vi+':'+g.mi+':'+ii+'" aria-label="Adicionar '+esc(x.n)+'">+</button>')+'</div>'});
+    if(opt&&gl)h+='<button class="btn" data-a="dsgrp" data-v="'+g.vi+':'+g.mi+'">Adicionar esta opção ('+fmt(gl)+' kcal)</button>'});
+  if(opt)return h+'</div>';
   return h+(left?'<button class="btn pri" data-a="dsall">Adicionar tudo ('+fmt(left)+' kcal)</button>':'<p class="sm mut">Tudo da dieta já foi adicionado nesta refeição.</p>')+'</div>';
 }
 function foodModal(m){
@@ -1536,9 +1546,10 @@ document.addEventListener('click',function(ev){
   else if(a==='wundo'){var wd2=nutDay(dkey(UI.nd),true),wlast=wd2.wl.pop();if(wlast)wd2.w=Math.max(0,wd2.w-wlast);saveNut();render()}
   else if(a==='fadd'){UI.modal={t:'food',meal:v};UI.fq='';UI.fsel=null;UI.est=null;UI.ftxt='';render()}
   else if(a==='fmeal'){UI.modal.meal=v;render()}
-  else if(a==='dsadd'){var dp=String(v).split(':'),dV=dietVar(),dm=dV&&dV.meals[+dp[0]],dx=dm&&dm.items[+dp[1]];if(dx&&UI.modal){addItem(dkey(UI.tab==='dieta'?UI.nd:0),UI.modal.meal,{n:dx.n,q:dx.q,k:dx.k,p:dx.p,c:dx.c,f:dx.f});render()}}
-  else if(a==='dsall'){if(UI.modal){var sk=dkey(UI.tab==='dieta'?UI.nd:0),sm=UI.modal.meal,had={};(nutDay(sk).it||[]).forEach(function(x){if((x.m||'ceia')===sm)had[x.n]=1});dietMealsFor(sm).forEach(function(m){m.items.forEach(function(x){if(!had[x.n])addItem(sk,sm,{n:x.n,q:x.q,k:x.k,p:x.p,c:x.c,f:x.f})})});UI.modal=null;render()}}
+  else if(a==='dsadd'){var dp=String(v).split(':'),dV=S.nut.diet&&S.nut.diet.variants[+dp[0]],dm=dV&&dV.meals[+dp[1]],dx=dm&&dm.items[+dp[2]];if(dx&&UI.modal){addItem(dkey(UI.tab==='dieta'?UI.nd:0),UI.modal.meal,{n:dx.n,q:dx.q,k:dx.k,p:dx.p,c:dx.c,f:dx.f});render()}}
+  else if(a==='dsall'){if(UI.modal){var sk=dkey(UI.tab==='dieta'?UI.nd:0),sm=UI.modal.meal,had={};(nutDay(sk).it||[]).forEach(function(x){if((x.m||'ceia')===sm)had[x.n]=1});dietMealsFor(sm).forEach(function(g){g.m.items.forEach(function(x){if(!had[x.n])addItem(sk,sm,{n:x.n,q:x.q,k:x.k,p:x.p,c:x.c,f:x.f})})});UI.modal=null;render()}}
   else if(a==='dopen'){UI.dopen=!UI.dopen}
+  else if(a==='dsgrp'){if(UI.modal){var gp=String(v).split(':'),gv=S.nut.diet&&S.nut.diet.variants[+gp[0]],gm=gv&&gv.meals[+gp[1]];if(gm){var gk=dkey(UI.tab==='dieta'?UI.nd:0),gh={};(nutDay(gk).it||[]).forEach(function(x){if((x.m||'ceia')===UI.modal.meal)gh[x.n]=1});gm.items.forEach(function(x){if(!gh[x.n])addItem(gk,UI.modal.meal,{n:x.n,q:x.q,k:x.k,p:x.p,c:x.c,f:x.f})});UI.modal=null;render()}}}
   else if(a==='fsel'){UI.fsel=UI.fsel===+v?null:+v;var fl2=$('#food-list');if(fl2)fl2.innerHTML=foodListHTML(UI.fq)}
   else if(a==='fpick'){var ff=FOODS[+v],xx=+D.x||1;addItem(dkey(UI.tab==='dieta'?UI.nd:0),UI.modal.meal,{n:ff[0],q:(xx===1?'':String(xx).replace('.',',')+'× ')+ff[1],k:ff[2]*xx,p:ff[3]*xx,c:ff[4]*xx,f:ff[5]*xx});UI.modal=null;render()}
   else if(a==='festtext'){var ft=($('#food-txt')||{}).value||'';UI.ftxt=ft;if(ft.trim().length>2)estimate(ft.trim(),null)}
