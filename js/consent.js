@@ -1,6 +1,7 @@
 /* Página de permissão do assistente de IA (fase 3). Usa a mesma sessão do app (storageKey meutreino.auth). */
 (function () {
   'use strict';
+  if (window.MT_FRAMED) return;
   var msg = document.getElementById('msg');
   var say = function (t) { msg.textContent = t; };
   var id = new URLSearchParams(location.search).get('authorization_id') || '';
