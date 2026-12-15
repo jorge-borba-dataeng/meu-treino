@@ -1348,7 +1348,7 @@ function connect(){
 function okEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function otpErr(e){
   var m=String((e&&(e.code||''))+' '+(e&&e.message||''));
-  if(/otp_disabled|signups? not allowed|user.?not.?found/i.test(m))return 'Este e-mail ainda não tem acesso. Por enquanto o app é só para convidados.';
+  if(/otp_disabled|signups? not allowed|user.?not.?found/i.test(m))return 'Não consegui criar o acesso agora. Tente de novo em alguns minutos.';
   if(/rate|too many|over_email_send/i.test(m))return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
   return 'Não consegui mandar o código agora. Tente de novo em instantes.';
 }
@@ -1356,7 +1356,7 @@ function sendCode(){
   var A=UI.acct,el=$('#acct-email');A.email=(el?el.value:A.email).trim().toLowerCase();
   if(!okEmail(A.email)){A.msg='Confira o e-mail.';render();return}
   if(A.busy)return;A.busy=true;A.msg='';render();
-  sbClient().auth.signInWithOtp({email:A.email,options:{shouldCreateUser:false}}).then(function(r){
+  sbClient().auth.signInWithOtp({email:A.email,options:{shouldCreateUser:true}}).then(function(r){
     A.busy=false;
     if(r.error){A.msg=otpErr(r.error);render();return}
     A.step='code';A.code='';render();setTimeout(function(){var c=$('#acct-code');if(c)c.focus()},60);
@@ -1387,7 +1387,7 @@ function acctCard(first){
     '<input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" value="'+esc(A.code||'')+'">'+msg+
     '<div class="row"><button class="btn pri grow" data-a="verify"'+(A.busy?' disabled':'')+'>'+(A.busy?'Conferindo…':'Entrar')+'</button><button class="btn grow" data-a="acctback">Outro e-mail</button></div></div>';
   return '<div class="card col"><b>'+(first?'Já tem conta? Entre para trazer seus treinos':'Salvar na nuvem')+'</b>'+
-    (first?'':'<p class="sm mut">Entrando com o seu e-mail, seus treinos ficam guardados e aparecem em qualquer aparelho. Por enquanto o acesso é só para convidados.</p>')+
+    (first?'':'<p class="sm mut">Entrando com o seu e-mail, seus treinos ficam guardados e aparecem em qualquer aparelho.</p>')+
     '<input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" value="'+esc(A.email||'')+'">'+msg+
     '<button class="btn'+(first?'':' pri')+'" data-a="sendcode"'+(A.busy?' disabled':'')+'>'+(A.busy?'Enviando…':'Receber código por e-mail')+'</button></div>';
 }

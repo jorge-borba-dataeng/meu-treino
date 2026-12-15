@@ -5,7 +5,7 @@ App de treino, dieta e academias perto de você. Funciona no celular como app in
 ## O que tem nesta versão
 
 Fase 2 (login e nuvem):
-- Entrar com o e-mail e um código, sem senha. Só entra quem foi convidado.
+- Entrar com o e-mail e um código, sem senha. Qualquer pessoa cria a conta assim.
 - Treinos, pesos, cargas, dieta e histórico salvos na conta e iguais em todos os aparelhos.
 - Sem login, tudo continua funcionando só no aparelho.
 
@@ -54,7 +54,7 @@ A cada publicação, troque `VERSION` no `sw.js` para os celulares receberem a v
 - O código pode ser público; os dados não estão nele. Na fase 1, tudo fica no celular de cada pessoa.
 - Nas fases 2 e 3, a chave `anon` do Supabase vai no app e é pública de propósito. Quem protege os dados é o RLS: cada pessoa só lê e grava as próprias linhas (veja `supabase/migrations`).
 - Segredos (service role, SMTP, chave de cifra, chaves de API) ficam só nos segredos do Supabase. Nunca em arquivo do repositório nem no navegador.
-- Cadastro aberto desligado: só entra quem for convidado por e-mail.
+- Cadastro aberto ligado: quem digitar o e-mail recebe o código e cria a conta. Cada conta só vê os próprios dados (RLS).
 - Ligue o "Secret scanning" e o "Push protection" do GitHub no repositório.
 - Backups exportados (`*backup*.json`) estão no `.gitignore` para não subirem por engano.
 

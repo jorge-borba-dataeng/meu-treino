@@ -2,7 +2,7 @@
 
 ## Fase 2: login e banco
 
-- Login sem senha: a pessoa digita o e-mail e recebe um código (Supabase Auth, OTP por e-mail). O app pede o código com `shouldCreateUser: false`, então só entra quem já foi convidado.
+- Login sem senha: a pessoa digita o e-mail e recebe um código (Supabase Auth, OTP por e-mail). O app pede o código com `shouldCreateUser: true`: o primeiro código cria a conta. O cadastro aberto precisa estar ligado em Authentication > Sign In / Providers.
 - Cadastro aberto desligado. Novas pessoas entram por convite (Authentication > Users > Invite ou Add user).
 - E-mail: enquanto não houver SMTP próprio, o envio padrão do Supabase só entrega para os e-mails da equipe do projeto e tem limite baixo por hora. Para convidar outras pessoas, configure SMTP (Resend ou Brevo). A senha SMTP fica só no painel do Supabase.
 - O modelo de e-mail de "Magic Link" precisa mostrar `{{ .Token }}` para o código aparecer.
