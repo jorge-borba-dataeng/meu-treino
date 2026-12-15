@@ -11,7 +11,7 @@ import { withOAuthProtectedResource, withSupabase } from 'npm:@supabase/server@1
 import { z } from 'npm:zod@^4.3.6'
 import catalogo from '../_shared/exercicios.json' with { type: 'json' }
 
-type Exercicio = { id: string; nome: string; grupo: string; tipo: string; equipamento: string; dica: string }
+type Exercicio = { id: string; nome: string; grupo: string; tipo: string; equipamento: string; medida: string; dica: string }
 const EX: Exercicio[] = catalogo.exercicios
 const EX_IDS = new Set(EX.map((e) => e.id))
 const GRUPOS = Object.keys(catalogo.grupos) as [string, ...string[]]
@@ -25,7 +25,7 @@ const Item = z.object({
   n: z.string().max(60).optional().describe('nome, só se o exercício não existir no catálogo'),
   g: z.enum(GRUPOS).optional().describe('grupo muscular, obrigatório quando não usar ex'),
   sets: z.number().int().min(1).max(10),
-  reps: z.string().max(14).describe('ex.: "8–10" ou "12"'),
+  reps: z.string().max(14).describe('siga a medida do exercício: repetições "8–10", segundos "30–45 s" ou minutos "20–30 min" (cardio)'),
   rest: z.number().int().min(15).max(300).describe('descanso em segundos'),
   note: z.string().max(140).optional(),
 }).refine((i) => (i.ex && EX_IDS.has(i.ex)) || (i.n && i.g), {
@@ -147,7 +147,7 @@ Deno.serve(
 
         server.registerTool('listar_exercicios', {
           title: 'Listar exercícios',
-          description: 'Catálogo de exercícios que o app sabe animar e explicar. Use estes ids ao montar o treino.',
+          description: 'Catálogo de exercícios que o app sabe animar e explicar, incluindo cardio (esteira, bike, elíptico, remo e outros). Use estes ids ao montar o treino. O campo medida diz se o exercício conta repetições, segundos ou minutos.',
           inputSchema: z.object({
             grupo: z.enum(GRUPOS).optional(),
             equipamento: z.enum(['sem equipamento', 'halteres', 'máquina ou barra']).optional(),
