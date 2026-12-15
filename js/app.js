@@ -1349,18 +1349,34 @@ function okEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function otpErr(e){
   var m=String((e&&(e.code||''))+' '+(e&&e.message||''));
   if(/otp_disabled|signups? not allowed|user.?not.?found/i.test(m))return 'Não consegui criar o acesso agora. Tente de novo em alguns minutos.';
+  if(/captcha/i.test(m))return 'A verificação de segurança falhou. Tente de novo.';
   if(/rate|too many|over_email_send/i.test(m))return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
   return 'Não consegui mandar o código agora. Tente de novo em instantes.';
 }
+/* CAPTCHA do login (Cloudflare Turnstile). Só aparece se a site key estiver no config.js. */
+var TS={id:null,load:null};
+function capKey(){var c=window.MT_CONFIG;return c&&c.TURNSTILE_SITE_KEY||''}
+function capBox(){var b=document.getElementById('mt-captcha');if(!b){b=document.createElement('div');b.id='mt-captcha';b.className='capbox';b.setAttribute('aria-live','polite');document.body.appendChild(b)}return b}
+function capLoad(){if(window.turnstile)return Promise.resolve();if(TS.load)return TS.load;
+  TS.load=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=function(){ok()};s.onerror=function(){TS.load=null;no(new Error('captcha_load'))};document.head.appendChild(s)});return TS.load}
+function getCaptcha(){var k=capKey();if(!k)return Promise.resolve(null);
+  return capLoad().then(function(){return new Promise(function(ok,no){var b=capBox(),done=false,t=setTimeout(function(){fin(null,new Error('captcha_timeout'))},90000);
+    function fin(tok,err){if(done)return;done=true;clearTimeout(t);b.classList.remove('on');err?no(err):ok(tok)}
+    var opt={sitekey:k,language:'pt-br',execution:'execute',appearance:'interaction-only',
+      callback:function(tok){fin(tok)},'error-callback':function(){fin(null,new Error('captcha_error'))},'expired-callback':function(){fin(null,new Error('captcha_expired'))},
+      'before-interactive-callback':function(){b.classList.add('on')}};
+    try{if(TS.id!=null){window.turnstile.remove(TS.id);TS.id=null}TS.id=window.turnstile.render(b,opt);window.turnstile.execute(TS.id)}catch(e){fin(null,e)}})})}
 function sendCode(){
   var A=UI.acct,el=$('#acct-email');A.email=(el?el.value:A.email).trim().toLowerCase();
   if(!okEmail(A.email)){A.msg='Confira o e-mail.';render();return}
   if(A.busy)return;A.busy=true;A.msg='';render();
-  sbClient().auth.signInWithOtp({email:A.email,options:{shouldCreateUser:true}}).then(function(r){
+  getCaptcha().catch(function(){A.busy=false;A.msg='Não consegui fazer a verificação de segurança. Confira a internet e tente de novo.';render();return false}).then(function(tok){
+  if(tok===false)return;var op={shouldCreateUser:true};if(tok)op.captchaToken=tok;
+  return sbClient().auth.signInWithOtp({email:A.email,options:op}).then(function(r){
     A.busy=false;
     if(r.error){A.msg=otpErr(r.error);render();return}
     A.step='code';A.code='';render();setTimeout(function(){var c=$('#acct-code');if(c)c.focus()},60);
-  }).catch(function(){A.busy=false;A.msg='Sem conexão agora. Tente de novo em instantes.';render()});
+  })}).catch(function(){A.busy=false;A.msg='Sem conexão agora. Tente de novo em instantes.';render()});
 }
 function verifyCode(){
   var A=UI.acct,el=$('#acct-code'),code=(el?el.value:A.code||'').replace(/\D/g,'');
