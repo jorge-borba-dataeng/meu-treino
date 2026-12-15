@@ -438,7 +438,6 @@ function viewProfile(){
   (first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">Montar meu treino</button>':
    '<div class="col"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Salvar e remontar o plano</button><button class="btn lg" data-a="saveprofile" data-gen="0">Salvar só o perfil</button></div>')+
   (first?'':acctCard(false)+backupCard())+
-  (first?'':(UI.confirmDel?'<div class="card col"><p class="sm">Excluir este perfil apaga o plano, as cargas e o histórico dele. Isso não pode ser desfeito.</p><div class="row"><button class="btn bad grow" data-a="delyes">Excluir de vez</button><button class="btn grow" data-a="delno">Cancelar</button></div></div>':'<button class="btn bad sm" data-a="delask">Excluir este perfil</button>'))+
   '</div>';
 }
 /* ---------- Backup: exportar e importar os dados deste aparelho ---------- */
@@ -487,6 +486,16 @@ function ring(frac,big,sub){
   var c=2*Math.PI*26;
   return '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--card2)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--ac)" stroke-width="7" stroke-linecap="butt" stroke-dasharray="'+(c*Math.min(1,frac)).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 32 32)"/><text x="32" y="38" text-anchor="middle" style="font:700 18px var(--fd);fill:var(--fg)">'+big+'</text></svg>';
 }
+/* anilha com a letra do treino; cada dia tem a cor de uma anilha */
+var PLATE=[['#d62a1f','#ffffff'],['#f2c230','#121212'],['#2b8a3e','#ffffff'],['#f4f3ef','#121212'],['#26282c','#ffffff']];
+function plateSVG(letter,i,size){
+  var c=PLATE[(i||0)%PLATE.length];
+  return '<svg class="plate" viewBox="0 0 100 100" width="'+size+'" height="'+size+'" aria-hidden="true">'+
+    '<circle cx="50" cy="50" r="48" fill="'+c[0]+'"/>'+
+    '<circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="70 300" transform="rotate(200 50 50)"/>'+
+    '<circle cx="50" cy="50" r="38" fill="none" stroke="'+c[1]+'" stroke-opacity=".28" stroke-width="2"/>'+
+    '<text x="50" y="52" text-anchor="middle" dominant-baseline="central" fill="'+c[1]+'">'+esc(String(letter).slice(0,2))+'</text></svg>';
+}
 function kpi(l,v,s,extra){return '<div class="kpi"><div class="kl">'+l+'</div>'+(extra||'<div class="kv">'+v+'</div>')+'<div class="ks">'+s+'</div></div>'}
 function imcInfo(p){
   if(!p||!p.peso||!p.alt)return null;
@@ -513,7 +522,7 @@ function viewHome(){
   var h='<div class="col" style="gap:14px"><div><p class="mut sm">'+esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</p><h1>'+gr+(p.nome?', '+esc(p.nome):'')+'</h1></div>';
   if(nd){
     h+='<section class="hero"><div class="row between"><span class="eyebrow">'+(S.sessions.length?'Próximo treino':'Seu primeiro treino')+'</span><span class="tag">≈ '+estMin(nd)+' min</span></div>'+
-    '<div class="row" style="gap:14px"><div class="letter">'+esc(nd.name)+'</div><div class="grow"><h2>'+esc(nd.title)+'</h2><p class="sm" style="opacity:.9">'+nd.items.length+' exercícios · '+nd.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div></div>'+
+    '<div class="row" style="gap:16px">'+plateSVG(nd.name,ni,104)+'<div class="grow"><h2>'+esc(nd.title)+'</h2><p class="sm" style="opacity:.9">'+nd.items.length+' exercícios · '+nd.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div></div>'+
     '<button class="btn lg" data-a="startday" data-v="'+ni+'">Começar agora</button>'+
     (pl.days.length>1?'<div class="row wrap" style="gap:6px"><span class="xs" style="opacity:.85">Ou escolha:</span>'+pl.days.map(function(d,i){return i===ni?'':'<button class="chip sm herochip" data-a="startday" data-v="'+i+'">'+esc(d.name)+'</button>'}).join('')+'</div>':'')+'</section>';
   }else h+='<div class="card col"><p>Você ainda não tem um plano de treino.</p><button class="btn pri" data-a="tab" data-v="claude">Pedir ao Claude</button></div>';
@@ -602,7 +611,7 @@ function viewPlan(){
   var status=S.dbState==='ok'?'':'';
   return '<div class="col">'+
   '<div class="row between"><div class="grow"><h1>'+esc(p&&p.nome?'Olá, '+p.nome:pl.title)+'</h1><p class="mut sm">'+esc(pl.title)+' · '+pl.days.length+' dias'+(pl.by==='claude'?' · montado pelo Claude':'')+'</p></div></div>'+
-  '<div class="chips" role="tablist">'+pl.days.map(function(x,i){return '<button class="chip'+(i===di?' on':'')+'" data-a="day" data-v="'+i+'">Treino '+esc(x.name)+'</button>'}).join('')+'</div>'+
+  '<div class="chips" role="tablist">'+pl.days.map(function(x,i){return '<button class="chip'+(i===di?' on':'')+'" data-a="day" data-v="'+i+'"><span class="pdot" style="background:'+PLATE[i%PLATE.length][0]+'"></span>Treino '+esc(x.name)+'</button>'}).join('')+'</div>'+
   '<div><h2>'+esc(d.name)+' · '+esc(d.title)+'</h2><p class="mut sm">'+d.items.length+' exercícios · '+d.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div>'+
   '<button class="btn pri lg" data-a="start">Começar treino guiado</button>'+
   '<div class="col" style="gap:8px">'+d.items.map(function(it,i){
@@ -1062,7 +1071,7 @@ function render(){
   else if(UI.tab==='claude')h=viewClaude();
   else h=S.plan?viewPlan():viewEmpty();
   var keep=document.activeElement&&document.activeElement.id==='chat-in'?$('#chat-in').value:null;
-  app.innerHTML=(UI.session?'':'<div class="who">'+whoHTML()+'</div>')+h+((UI.session||!S.profile)?'':nav())+modalHTML();
+  app.innerHTML=h+((UI.session||!S.profile)?'':nav())+modalHTML();
   if(keep!==null){var t=$('#chat-in');if(t){t.value=keep;UI.chat.text=keep}}
 }
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='food-photo'&&e.target.files&&e.target.files[0]){estimate('',e.target.files[0]);return}
