@@ -54,7 +54,7 @@ function converte(el: any): Academia | null {
 }
 
 async function consulta(lat: number, lng: number): Promise<Academia[]> {
-  const q = `[out:json][timeout:20];(nwr["leisure"="fitness_centre"](around:${RAIO_M},${lat},${lng});` +
+  const q = `[out:json][timeout:12];(nwr["leisure"="fitness_centre"](around:${RAIO_M},${lat},${lng});` +
     `nwr["leisure"="sports_centre"]["sport"~"fitness|crossfit|gym|weightlifting"](around:${RAIO_M},${lat},${lng}););out center tags 200;`
   let ultimo: unknown = null
   for (const url of SERVIDORES) {
@@ -66,7 +66,7 @@ async function consulta(lat: number, lng: number): Promise<Academia[]> {
           'User-Agent': 'MeuTreino/1.0 (+https://github.com/jorge-borba-dataeng/meu-treino)',
         },
         body: 'data=' + encodeURIComponent(q),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(12000),
       })
       if (!r.ok) { ultimo = r.status; continue }
       const d = await r.json()

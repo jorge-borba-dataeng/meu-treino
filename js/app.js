@@ -797,7 +797,7 @@ function osmSaved(){try{return JSON.parse(localStorage.getItem(OSMK))||null}catc
 function softRender(){if(!UI.session&&!UI.modal&&!UI.rest&&UI.tab==='inicio'&&S.profile)render()}
 function loadOsm(home){
   var cell=osmCell(home),o=UI.osm;
-  if(o&&o.cell===cell)return;
+  if(o&&o.cell===cell&&!(o.st==='err'&&Date.now()-(o.t||0)>30000))return;
   var sv=osmSaved();
   if(sv&&sv.cell===cell&&Date.now()-sv.t<OSM_TTL&&Array.isArray(sv.items)){UI.osm={cell:cell,items:sv.items,st:'ok'};return}
   var sb=sbClient();
@@ -808,7 +808,7 @@ function loadOsm(home){
     var it=r.data.items.filter(function(x){return x&&x.n&&isFinite(+x.lat)&&isFinite(+x.lng)}).slice(0,250);
     try{localStorage.setItem(OSMK,JSON.stringify({cell:cell,t:Date.now(),items:it}))}catch(e){}
     if(UI.osm&&UI.osm.cell===cell){UI.osm={cell:cell,items:it,st:'ok'};softRender()}
-  }).catch(function(){if(UI.osm&&UI.osm.cell===cell){UI.osm.st='err';softRender()}});
+  }).catch(function(){if(UI.osm&&UI.osm.cell===cell){UI.osm.st='err';UI.osm.t=Date.now();softRender()}});
 }
 /* horário no formato do OpenStreetMap (ex.: "Mo-Fr 06:00-22:00; Sa 08:00-12:00") */
 var OHD=['Mo','Tu','We','Th','Fr','Sa','Su'],OHN=['seg','ter','qua','qui','sex','sáb','dom'];
