@@ -76,7 +76,7 @@ Deno.serve(
     [withOAuthProtectedResource(), withSupabase({ auth: 'user' })],
     async (req, { supabase, userClaims }) => {
       const handler = createMcpHandler(() => {
-        const server = new McpServer({ name: 'meu-treino', version: '0.2.0' })
+        const server = new McpServer({ name: 'meu-treino', title: 'Meu Treino', version: '0.3.0' })
 
         // Uma conta pode ter mais de um perfil no app; sem 'perfil', vale o principal (o primeiro da lista).
         const Perfil = z.string().regex(/^[a-z0-9]{1,24}$/).optional()
@@ -93,6 +93,7 @@ Deno.serve(
         }
 
         server.registerTool('listar_perfis', {
+          title: 'Listar perfis',
           description: 'Lista os perfis da conta no app (ex.: a pessoa e alguém da família no mesmo celular).',
           inputSchema: z.object({}),
           annotations: { readOnlyHint: true },
@@ -101,6 +102,7 @@ Deno.serve(
         })
 
         server.registerTool('ver_perfil', {
+          title: 'Ver perfil',
           description: 'Mostra o perfil de treino: idade, peso, altura, objetivo, nível, dias por semana, tempo e onde treina.',
           inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
@@ -112,6 +114,7 @@ Deno.serve(
         })
 
         server.registerTool('ver_treino_atual', {
+          title: 'Ver treino atual',
           description: 'Mostra o treino que está em uso no app agora.',
           inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
@@ -120,6 +123,7 @@ Deno.serve(
         })
 
         server.registerTool('ultimos_treinos', {
+          title: 'Últimos treinos',
           description: 'Lista os 3 últimos treinos montados (na mão, pelo app ou pelo Claude), do mais novo para o mais antigo.',
           inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
@@ -131,6 +135,7 @@ Deno.serve(
         })
 
         server.registerTool('sessoes_recentes', {
+          title: 'Sessões recentes',
           description: 'Lista as últimas sessões de treino feitas, com cargas e repetições, para ajustar a progressão.',
           inputSchema: z.object({ perfil: Perfil, limite: z.number().int().min(1).max(30).default(10) }),
           annotations: { readOnlyHint: true },
@@ -141,6 +146,7 @@ Deno.serve(
         })
 
         server.registerTool('listar_exercicios', {
+          title: 'Listar exercícios',
           description: 'Catálogo de exercícios que o app sabe animar e explicar. Use estes ids ao montar o treino.',
           inputSchema: z.object({
             grupo: z.enum(GRUPOS).optional(),
@@ -152,6 +158,7 @@ Deno.serve(
         })
 
         server.registerTool('salvar_treino', {
+          title: 'Salvar treino',
           description: 'Salva um treino novo montado pelo Claude. Ele vira o treino atual no app e entra no histórico (o app guarda os 3 últimos). Confirme o treino com a pessoa antes de salvar.',
           inputSchema: z.object({ plano: Plano, observacao: z.string().max(280).optional(), perfil: Perfil }),
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
@@ -166,6 +173,7 @@ Deno.serve(
         })
 
         server.registerTool('ver_dieta', {
+          title: 'Ver dieta',
           description: 'Mostra a dieta atual da pessoa no app e as metas do dia (calorias, macros e água).',
           inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
@@ -177,6 +185,7 @@ Deno.serve(
         })
 
         server.registerTool('salvar_dieta', {
+          title: 'Salvar dieta',
           description: 'Salva uma dieta nova montada pelo Claude. Ela substitui a dieta atual no app; o registro do que a pessoa comeu e da água continua. Confirme a dieta com a pessoa antes de salvar. Não é orientação médica: para doenças, gestação ou restrições sérias, sugira um nutricionista.',
           inputSchema: z.object({ dieta: Dieta, perfil: Perfil }),
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
