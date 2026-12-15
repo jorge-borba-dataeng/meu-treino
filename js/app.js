@@ -953,7 +953,9 @@ function waterCard(key){
   var G=goals(),d=nutDay(key);
   return '<div class="card col"><div class="row between"><span class="kl">Água</span><span class="sm mut">meta '+fmt(G.water)+' ml</span></div>'+
   '<div class="row" style="align-items:baseline;gap:6px"><span class="big">'+fmt(d.w)+'</span><span class="mut">ml</span></div>'+pbar(d.w,G.water,'wat')+
-  '<div class="row wrap">'+waterBtns().map(function(v){return '<button class="btn" data-a="water" data-v="'+v+'">+'+v+'</button>'}).join('')+(d.wl&&d.wl.length?'<button class="btn" data-a="wundo">Desfazer</button>':'')+'</div></div>';
+  '<div class="row wrap">'+waterBtns().map(function(v){return '<button class="btn" data-a="water" data-v="'+v+'">+'+v+'</button>'}).join('')+(d.wl&&d.wl.length?'<button class="btn" data-a="wundo">Desfazer</button>':'')+'</div>'+
+  '<div class="row" style="gap:8px;align-items:center"><input id="w-ml"'+(UI.werr?' class="bad" aria-invalid="true"':'')+' type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="Outro valor (ml)" aria-label="Água em ml" style="flex:1"><button class="btn" data-a="wcustom">Adicionar</button></div>'+
+  (UI.werr?'<span class="fmsg">'+esc(UI.werr)+'</span>':'')+'</div>';
 }
 function viewDieta(){
   var key=dkey(UI.nd),d=nutDay(key),G=goals(),t=dayTot(d);
@@ -1367,7 +1369,7 @@ document.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-a]');if(!t)return;
   var a=t.getAttribute('data-a'),v=t.getAttribute('data-v'),D=t.dataset;
   if(a==='bg'){if(ev.target!==t)return;UI.modal=null;render();return}
-  if(a==='tab'){UI.tab=v;UI.err='';UI.pf=null;UI.pfBad=null;render();window.scrollTo(0,0)}
+  if(a==='tab'){UI.tab=v;UI.err='';UI.pf=null;UI.pfBad=null;UI.werr='';render();window.scrollTo(0,0)}
   else if(a==='day'){UI.day=+v;render()}
   else if(a==='open'){UI.modal={t:'ex',i:+v};render()}
   else if(a==='close'){UI.modal=null;render()}
@@ -1382,6 +1384,7 @@ document.addEventListener('click',function(ev){
   else if(a==='del'){var d=planDay();if(d.items.length>1){d.items.splice(+v,1);savePlan()}UI.modal=null;render()}
   else if(a==='ndprev'){UI.nd=Math.max(-30,UI.nd-1);render()}
   else if(a==='ndnext'){UI.nd=Math.min(0,UI.nd+1);render()}
+  else if(a==='wcustom'){var cv=Math.round(num('w-ml',NaN));if(!(cv>=1&&cv<=2000)){var wraw=$('#w-ml')?$('#w-ml').value:'';UI.werr='Digite de 1 a 2000 ml.';render();var wi=$('#w-ml');if(wi){wi.value=wraw;wi.focus()}return}UI.werr='';var cd=nutDay(dkey(UI.tab==='dieta'?UI.nd:0),true);cd.w+=cv;cd.wl.push(cv);saveNut();render()}
   else if(a==='water'){var wv=Math.round(+v);if(!(wv>0&&wv<=2000))return;var wd=nutDay(dkey(UI.tab==='dieta'?UI.nd:0),true);wd.w+=wv;wd.wl.push(wv);saveNut();render()}
   else if(a==='wundo'){var wd2=nutDay(dkey(UI.nd),true),wlast=wd2.wl.pop();if(wlast)wd2.w=Math.max(0,wd2.w-wlast);saveNut();render()}
   else if(a==='fadd'){UI.modal={t:'food',meal:v};UI.fq='';UI.fsel=null;UI.est=null;UI.ftxt='';render()}
