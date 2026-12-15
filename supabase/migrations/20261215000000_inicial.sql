@@ -1,4 +1,4 @@
--- Meu Treino: banco inicial (RASCUNHO, ainda não aplicado em nenhum projeto)
+-- Meu Treino: banco inicial (aplicado no projeto Supabase meu-treino em 15/12/2026)
 --
 -- Regras de segurança deste arquivo:
 --   * Toda tabela tem RLS ligado. Sem política = ninguém do app acessa.
