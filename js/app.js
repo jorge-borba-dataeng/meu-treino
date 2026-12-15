@@ -1353,19 +1353,22 @@ function otpErr(e){
   if(/rate|too many|over_email_send/i.test(m))return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
   return 'Não consegui mandar o código agora. Tente de novo em instantes.';
 }
-/* CAPTCHA do login (Cloudflare Turnstile). Só aparece se a site key estiver no config.js. */
+/* CAPTCHA do login (hCaptcha ou Cloudflare Turnstile). Só aparece se a site key estiver no config.js. */
 var TS={id:null,load:null};
-function capKey(){var c=window.MT_CONFIG;return c&&c.TURNSTILE_SITE_KEY||''}
+function capCfg(){var c=window.MT_CONFIG||{},k=c.CAPTCHA_SITE_KEY||c.TURNSTILE_SITE_KEY||'';return {k:k,p:c.CAPTCHA_PROVIDER==='turnstile'||(!c.CAPTCHA_SITE_KEY&&c.TURNSTILE_SITE_KEY)?'turnstile':'hcaptcha'}}
+function capApi(p){return p==='turnstile'?window.turnstile:window.hcaptcha}
 function capBox(){var b=document.getElementById('mt-captcha');if(!b){b=document.createElement('div');b.id='mt-captcha';b.className='capbox';b.setAttribute('aria-live','polite');document.body.appendChild(b)}return b}
-function capLoad(){if(window.turnstile)return Promise.resolve();if(TS.load)return TS.load;
-  TS.load=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=function(){ok()};s.onerror=function(){TS.load=null;no(new Error('captcha_load'))};document.head.appendChild(s)});return TS.load}
-function getCaptcha(){var k=capKey();if(!k)return Promise.resolve(null);
-  return capLoad().then(function(){return new Promise(function(ok,no){var b=capBox(),done=false,t=setTimeout(function(){fin(null,new Error('captcha_timeout'))},90000);
+function capLoad(p){if(capApi(p))return Promise.resolve();if(TS.load)return TS.load;
+  TS.load=new Promise(function(ok,no){var s=document.createElement('script');
+    s.src=p==='turnstile'?'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit':'https://js.hcaptcha.com/1/api.js?render=explicit&hl=pt-BR&recaptchacompat=off';
+    s.async=true;s.onload=function(){ok()};s.onerror=function(){TS.load=null;no(new Error('captcha_load'))};document.head.appendChild(s)});return TS.load}
+function getCaptcha(){var C=capCfg();if(!C.k)return Promise.resolve(null);
+  return capLoad(C.p).then(function(){return new Promise(function(ok,no){var api=capApi(C.p),b=capBox(),done=false,t=setTimeout(function(){fin(null,new Error('captcha_timeout'))},120000);
     function fin(tok,err){if(done)return;done=true;clearTimeout(t);b.classList.remove('on');err?no(err):ok(tok)}
-    var opt={sitekey:k,language:'pt-br',execution:'execute',appearance:'interaction-only',
-      callback:function(tok){fin(tok)},'error-callback':function(){fin(null,new Error('captcha_error'))},'expired-callback':function(){fin(null,new Error('captcha_expired'))},
-      'before-interactive-callback':function(){b.classList.add('on')}};
-    try{if(TS.id!=null){window.turnstile.remove(TS.id);TS.id=null}TS.id=window.turnstile.render(b,opt);window.turnstile.execute(TS.id)}catch(e){fin(null,e)}})})}
+    var cb={callback:function(tok){fin(tok)},'error-callback':function(){fin(null,new Error('captcha_error'))},'expired-callback':function(){fin(null,new Error('captcha_expired'))}};
+    var opt=C.p==='turnstile'?Object.assign({sitekey:C.k,language:'pt-br',execution:'execute',appearance:'interaction-only','before-interactive-callback':function(){b.classList.add('on')}},cb)
+      :Object.assign({sitekey:C.k,size:'invisible','close-callback':function(){fin(null,new Error('captcha_closed'))},'chalexpired-callback':function(){fin(null,new Error('captcha_expired'))}},cb);
+    try{if(TS.id!=null){api.remove(TS.id);TS.id=null}TS.id=api.render(b,opt);api.execute(TS.id)}catch(e){fin(null,e)}})})}
 function sendCode(){
   var A=UI.acct,el=$('#acct-email');A.email=(el?el.value:A.email).trim().toLowerCase();
   if(!okEmail(A.email)){A.msg='Confira o e-mail.';render();return}
