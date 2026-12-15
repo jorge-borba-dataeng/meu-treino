@@ -638,8 +638,11 @@ function wtCard(p){
   (a.length?'<div class="col" style="gap:4px">'+a.map(function(x,i){var pv=a[i+1],d=pv?x.w-pv.w:null;return '<div class="row between sm"><span class="mut">'+fmtDK(x.d)+'</span><b>'+fmtKg(x.w)+' kg</b><span class="mut" style="min-width:64px;text-align:right">'+(d==null?'':fmtDelta(d))+'</span></div>'}).join('')+'</div>':'<p class="sm mut">Cada vez que o peso mudar, o app guarda a data aqui.</p>')+
   '</div>';
 }
+function pfBad(f){var b=UI.pfBad&&UI.pfBad[f];return b?' class="bad" aria-invalid="true"':''}
+function pfMsg(f){var b=UI.pfBad&&UI.pfBad[f];return b?'<span class="fmsg">'+esc(b)+'</span>':''}
 function viewProfile(){
   var p=S.profile||{sexo:'M',peso:75,alt:175,obj:'hip',nivel:'ini',dias:3,tempo:60,local:'gym'};
+  if(UI.pf)p=Object.assign({},p,UI.pf);
   var first=!S.profile;
   var imc=p.peso&&p.alt?(p.peso/Math.pow(p.alt/100,2)).toFixed(1):'';
   return '<div class="col">'+
@@ -649,18 +652,18 @@ function viewProfile(){
   '<div class="card col">'+
   '<label>Nome (opcional)<input id="pf-nome" value="'+esc(p.nome||'')+'" autocomplete="off"></label>'+
   '<div class="grid2"><label>Sexo'+sel('pf-sexo',[['M','Masculino'],['F','Feminino'],['O','Outro']],p.sexo)+'</label>'+
-  '<label>Data de nascimento<input id="pf-nasc" type="date" min="1930-01-01" max="'+todayKey()+'" value="'+esc(p.nasc||'')+'"></label></div>'+
+  '<label>Data de nascimento<input id="pf-nasc"'+pfBad('nasc')+' type="date" min="1930-01-01" max="'+todayKey()+'" value="'+esc(p.nasc||'')+'">'+pfMsg('nasc')+'</label></div>'+
   (p.idade?'<p class="sm mut">Idade: <b>'+p.idade+' anos</b>'+(p.nasc?' (calculada, atualiza sozinha)':' · informe a data de nascimento para o app calcular sozinho')+'</p>':'')+
-  '<div class="grid2"><label>Peso (kg)<input id="pf-peso" type="number" inputmode="decimal" min="30" max="250" step="0.1" value="'+esc(p.peso)+'"></label>'+
-  '<label>Altura (cm)<input id="pf-alt" type="number" inputmode="numeric" min="120" max="230" value="'+esc(p.alt)+'"></label></div>'+
+  '<div class="grid2"><label>Peso (kg)<input id="pf-peso"'+pfBad('peso')+' type="number" inputmode="decimal" min="30" max="250" step="0.1" value="'+esc(p.peso)+'">'+pfMsg('peso')+'</label>'+
+  '<label>Altura (cm)<input id="pf-alt"'+pfBad('alt')+' type="number" inputmode="numeric" min="120" max="230" value="'+esc(p.alt)+'">'+pfMsg('alt')+'</label></div>'+
   (imc?'<p class="sm mut">IMC atual: <b>'+imc+'</b></p>':'')+
   '<label>Objetivo'+sel('pf-obj',[['hip','Ganhar massa (hipertrofia)'],['forca','Ganhar força'],['emag','Emagrecer'],['saude','Saúde e condicionamento']],p.obj)+'</label>'+
   '<div class="grid2"><label>Nível'+sel('pf-nivel',[['ini','Iniciante'],['int','Intermediário'],['avc','Avançado']],p.nivel)+'</label>'+
   '<label>Dias por semana'+sel('pf-dias',[[2,'2 (AB)'],[3,'3 (ABC)'],[4,'4 (ABCD)'],[5,'5 (ABCDE)'],[6,'6 (ABCDEF)']],p.dias)+'</label></div>'+
   '<div class="grid2"><label>Tempo por treino'+sel('pf-tempo',[[45,'45 min'],[60,'60 min'],[90,'90 min']],p.tempo)+'</label>'+
   '<label>Onde treina'+sel('pf-local',[['gym','Academia completa'],['home','Halteres e banco'],['body','Peso do corpo']],p.local)+'</label></div>'+
-  '<label>Água por toque (ml)<input id="pf-copo" type="number" inputmode="numeric" min="50" max="1000" step="10" value="'+copoMl()+'"></label>'+
-  '<p class="xs mut" style="margin-top:-4px">Quanto o botão de água soma a cada toque. Use o tamanho do seu copo ou garrafa.</p>'+
+  '<label>Água por toque (ml)<input id="pf-copo"'+pfBad('copo')+' type="number" inputmode="numeric" min="0" max="2000" step="10" value="'+esc(UI.pf&&'copo' in UI.pf?UI.pf.copo:copoMl())+'">'+pfMsg('copo')+'</label>'+
+  '<p class="xs mut" style="margin-top:-4px">Quanto o botão de água soma a cada toque, de 0 a 2000 ml. Use o tamanho do seu copo ou garrafa. Com 0, o botão rápido some da tela inicial.</p>'+
   '</div>'+
   (first?'':wtCard(p))+
   '<p class="xs mut">As cargas são estimativas gerais para a primeira semana. Comece leve, ajuste pela sua sensação e procure um profissional se tiver dor ou lesão.</p>'+
@@ -944,8 +947,8 @@ function catMood(){
 function pbar(v,g,cls){var f=g>0?Math.min(100,Math.round(v/g*100)):0;return '<div class="bar'+(v>g*1.1&&g>0?' over':'')+(cls?' '+cls:'')+'"><i style="width:'+f+'%"></i></div>'}
 function catCard(){var m=catMood();return '<div class="row catrow"><div class="catbox">'+catSVG(m.mood,86)+'</div><div class="bub a grow">'+esc(m.msg)+'</div></div>'}
 /* quantidade de água por toque, escolhida no perfil (padrão 250 ml) */
-function copoMl(){var c=Math.round(+(S.profile&&S.profile.copo));return c>=50&&c<=1000?c:250}
-function waterBtns(){var c=copoMl(),o=[c];[c*2,500,1000].forEach(function(v){if(v<=2000&&o.indexOf(v)<0&&o.length<3)o.push(v)});return o.sort(function(a,b){return a-b})}
+function copoMl(){var c=S.profile&&S.profile.copo;if(c==null||c==='')return 250;c=Math.round(+c);return c>=0&&c<=2000?c:250}
+function waterBtns(){var c=copoMl(),o=c>0?[c]:[];(c>0?[c*2,500,1000]:[250,500,1000]).forEach(function(v){if(v<=2000&&o.indexOf(v)<0&&o.length<3)o.push(v)});return o.sort(function(a,b){return a-b})}
 function waterCard(key){
   var G=goals(),d=nutDay(key);
   return '<div class="card col"><div class="row between"><span class="kl">Água</span><span class="sm mut">meta '+fmt(G.water)+' ml</span></div>'+
@@ -1013,7 +1016,7 @@ function todayCard(){
   var G=goals(),d=nutDay(dkey(0)),t=dayTot(d),m=catMood(),left=Math.round(G.kcal-t.k);
   return '<section class="card col"><div class="row catrow"><div class="catbox">'+catSVG(m.mood,64)+'</div><div class="grow"><div class="kl">Hoje</div><div class="sm">'+esc(m.msg)+'</div></div></div>'+
   '<div class="grid2"><div><div class="kl">Calorias</div><div class="sm"><b>'+fmt(t.k)+'</b> / '+fmt(G.kcal)+'</div>'+pbar(t.k,G.kcal)+'</div><div><div class="kl">Água</div><div class="sm"><b>'+fmt(d.w)+'</b> / '+fmt(G.water)+' ml</div>'+pbar(d.w,G.water,'wat')+'</div></div>'+
-  '<div class="row wrap"><button class="btn sm" data-a="water" data-v="'+copoMl()+'">+'+copoMl()+' ml</button><button class="btn sm" data-a="fadd" data-v="'+defMeal()+'">Registrar refeição</button></div></section>';
+  '<div class="row wrap">'+(copoMl()>0?'<button class="btn sm" data-a="water" data-v="'+copoMl()+'">+'+copoMl()+' ml</button>':'')+'<button class="btn sm" data-a="fadd" data-v="'+defMeal()+'">Registrar refeição</button></div></section>';
 }
 function foodListHTML(q){
   q=String(q||'').toLowerCase().trim();var out=[];
@@ -1364,7 +1367,7 @@ document.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-a]');if(!t)return;
   var a=t.getAttribute('data-a'),v=t.getAttribute('data-v'),D=t.dataset;
   if(a==='bg'){if(ev.target!==t)return;UI.modal=null;render();return}
-  if(a==='tab'){UI.tab=v;UI.err='';render();window.scrollTo(0,0)}
+  if(a==='tab'){UI.tab=v;UI.err='';UI.pf=null;UI.pfBad=null;render();window.scrollTo(0,0)}
   else if(a==='day'){UI.day=+v;render()}
   else if(a==='open'){UI.modal={t:'ex',i:+v};render()}
   else if(a==='close'){UI.modal=null;render()}
@@ -1421,11 +1424,16 @@ document.addEventListener('click',function(ev){
   else if(a==='addto'){var e3=EXBY[D.id],pr3=presc(e3,S.profile),d3=planDay();if(d3.items.length<14){d3.items.push({ex:e3.id,sets:pr3.sets,reps:pr3.reps,rest:pr3.rest});savePlan()}UI.modal=null;render()}
   else if(a==='regen'){S.plan=gen(S.profile);UI.day=0;savePlan('app');render()}
   else if(a==='saveprofile'){
-    var p={nome:($('#pf-nome').value||'').trim().slice(0,40),sexo:$('#pf-sexo').value,nasc:($('#pf-nasc').value||'').trim(),idade:Math.round((S.profile&&S.profile.idade)||0),peso:num('pf-peso',0),alt:Math.round(num('pf-alt',0)),obj:$('#pf-obj').value,nivel:$('#pf-nivel').value,dias:+$('#pf-dias').value,tempo:+$('#pf-tempo').value,local:$('#pf-local').value,copo:Math.round(num('pf-copo',250))};
-    if(p.nasc){var ag=ageFrom(p.nasc);if(ag==null||ag<14||ag>90){UI.err='Confira a data de nascimento: o app aceita idades de 14 a 90 anos.';render();return}p.idade=ag}
-    else if(!p.idade){UI.err='Informe a data de nascimento para o app calcular a idade.';render();return}
-    if(p.idade<14||p.idade>90||p.peso<30||p.peso>250||p.alt<120||p.alt>230){UI.err='Confira idade, peso e altura: algum valor está fora do intervalo aceito.';render();return}
-    if(!(p.copo>=50&&p.copo<=1000)){UI.err='Confira a água por toque: o app aceita de 50 a 1000 ml.';render();return}
+    var raw={nome:$('#pf-nome').value||'',sexo:$('#pf-sexo').value,nasc:($('#pf-nasc').value||'').trim(),peso:$('#pf-peso').value,alt:$('#pf-alt').value,obj:$('#pf-obj').value,nivel:$('#pf-nivel').value,dias:$('#pf-dias').value,tempo:$('#pf-tempo').value,local:$('#pf-local').value,copo:$('#pf-copo').value};
+    var p={nome:raw.nome.trim().slice(0,40),sexo:raw.sexo,nasc:raw.nasc,idade:Math.round((S.profile&&S.profile.idade)||0),peso:num('pf-peso',0),alt:Math.round(num('pf-alt',0)),obj:raw.obj,nivel:raw.nivel,dias:+raw.dias,tempo:+raw.tempo,local:raw.local,copo:String(raw.copo).trim()===''?NaN:Math.round(num('pf-copo',NaN))};
+    var bad={};
+    if(p.nasc){var ag=ageFrom(p.nasc);if(ag==null||ag<14||ag>90)bad.nasc='Idade entre 14 e 90 anos.';else p.idade=ag}
+    else if(!p.idade)bad.nasc='Informe a data de nascimento.';
+    if(!(p.peso>=30&&p.peso<=250))bad.peso='De 30 a 250 kg.';
+    if(!(p.alt>=120&&p.alt<=230))bad.alt='De 120 a 230 cm.';
+    if(!(p.copo>=0&&p.copo<=2000))bad.copo='De 0 a 2000 ml.';
+    if(Object.keys(bad).length){UI.pf=raw;UI.pfBad=bad;UI.err='Confira os campos marcados em vermelho. O resto continua preenchido.';render();var fb=$('.bad');if(fb&&fb.scrollIntoView)fb.scrollIntoView({block:'center'});return}
+    UI.pf=null;UI.pfBad=null;
     UI.err='';S.profile=p;W('prof',p);logWeight(p.peso);
     var mp=S.meta.profiles.filter(function(x){return x.id===S.pid})[0];if(mp&&mp.name!==p.nome){mp.name=p.nome;putMeta()}
     if(D.gen==='1'||!S.plan){S.plan=gen(p);UI.day=0;savePlan('app')}
@@ -1512,7 +1520,7 @@ function subscribe(){
 }
 function switchTo(id){
   if(id===S.pid)return;
-  S.pid=id;lsPut('pid',id);UI.tab='inicio';UI.day=0;UI.confirmDel=false;UI.err='';
+  S.pid=id;lsPut('pid',id);UI.tab='inicio';UI.day=0;UI.confirmDel=false;UI.err='';UI.pf=null;UI.pfBad=null;
   loadLocal();subscribe();render();window.scrollTo(0,0);
 }
 function delProfile(){

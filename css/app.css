@@ -229,3 +229,5 @@ input,select,textarea{border-radius:6px}
 .capbox::before{content:'Verificação de segurança';display:block;font:600 13px var(--fb);color:var(--mut);margin-bottom:8px}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--mut);box-shadow:none}
 .mcpurl{font:500 14px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:10px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+
+input.bad,select.bad{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}.fmsg{display:block;font-size:13px;color:var(--warn);margin-top:4px}
