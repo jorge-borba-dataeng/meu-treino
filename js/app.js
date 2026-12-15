@@ -680,7 +680,7 @@ function backupCard(){
   '<div class="row wrap"><button class="btn sm" data-a="export">Exportar meus dados</button><label class="btn sm" style="cursor:pointer">Importar backup<input id="imp-file" type="file" accept="application/json,.json" hidden></label></div>')+'</div>';
 }
 function exportData(){
-  try{var raw=localStorage.getItem(LS)||'{}',blob=new Blob([JSON.stringify({app:'meu-treino',v:2,at:new Date().toISOString(),data:JSON.parse(raw)},null,1)],{type:'application/json'});
+  try{var dat=JSON.parse(localStorage.getItem(LS)||'{}');delete dat.gps;delete dat.ref;/* a localização fica só no aparelho, nunca no backup */var blob=new Blob([JSON.stringify({app:'meu-treino',v:2,at:new Date().toISOString(),data:dat},null,1)],{type:'application/json'});
     var u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download='meu-treino-backup-'+todayKey()+'.json';document.body.appendChild(el);el.click();el.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
   catch(e){UI.err='Não consegui gerar o arquivo de backup.';render()}
 }
@@ -877,7 +877,7 @@ function viewGyms(){
   var gr=gymRows(),rows=gr.rows,ri=curRef(),os=UI.osm||{};
   var h='<section class="col"><h3>Academias perto de você</h3><div class="card col"><label class="xs mut" for="gym-ref">Estou em</label>'+sel('gym-ref',[['gps','Minha localização (GPS)']].concat(REFS.map(function(r,i){return [i,r[0]]})),gpsHome()?'gps':ri)+
     '<button class="btn sm" data-a="gps">'+(gpsHome()?'Atualizar minha localização':'Usar minha localização')+'</button>'+
-    '<p class="xs mut" id="gpsmsg">'+(gpsHome()?'Usando a localização do celular (fica só neste aparelho). ':'Toque em "Usar minha localização" ou escolha o bairro mais perto. ')+'A lista vai da mais perto para a mais longe.</p></div>';
+    '<p class="xs mut" id="gpsmsg">'+(gpsHome()?'Usando a localização do celular. Ela fica só neste aparelho e não é gravada em lugar nenhum. ':'Toque em "Usar minha localização" ou escolha o bairro mais perto. ')+'A lista vai da mais perto para a mais longe.</p></div>';
   h+='<div id="gymmap-slot" class="gmapslot" role="region" aria-label="Mapa das academias"></div>';
   var info=os.st==='loading'?'Procurando academias no mapa…':os.st==='err'?'Não consegui buscar as academias do mapa agora. Mostrando as salvas no app.':os.st==='off'?'Entre no app para buscar as academias do mapa.':'';
   if(info)h+='<p class="xs mut">'+info+'</p>';

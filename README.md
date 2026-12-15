@@ -1,35 +1,63 @@
 # Meu Treino
 
-App de treino, dieta e academias perto de você. Funciona no celular como app instalado (PWA), abre sem internet e guarda os dados no próprio aparelho. Nas próximas fases ganha login por e-mail, banco no Supabase e a conexão com o Claude de cada pessoa.
+App de academia para o celular: treino, dieta, água, histórico e academias perto de você. Funciona como app instalado (PWA), abre sem internet, salva tudo na conta da pessoa e deixa cada um conectar o próprio assistente de IA para montar treino e dieta.
 
-## O que tem nesta versão
+Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 
-Fase 2 (login e nuvem):
-- Entrar com o e-mail e um código, sem senha. Qualquer pessoa cria a conta assim.
-- Treinos, pesos, cargas, dieta e histórico salvos na conta e iguais em todos os aparelhos.
-- Sem login, tudo continua funcionando só no aparelho.
+## O que o app faz
 
-Fase 1:
+- **Entrar sem senha:** a pessoa digita o e-mail, passa pelo CAPTCHA e recebe um código de 6 dígitos. No primeiro acesso preenche nome, idade, peso, altura, objetivo e onde treina.
+- **Treino:** plano por dias (A, B, C...), montado no app ou pela IA da pessoa. Catálogo com 126 exercícios, incluindo cardio, cada um com o bonequinho mostrando o movimento. Durante o treino registra séries, cargas e descanso.
+- **Histórico:** sessões feitas, volume da semana, sequência de semanas, maior carga e músculos trabalhados. O banco guarda os 3 últimos planos montados.
+- **Dieta:** plano de refeições automático pelo perfil, ou montado pela IA. Controle de água com o valor do toque ajustável (0 a 2000 ml) e campo para um valor personalizado.
+- **Academias perto de você:** mapa de verdade com a localização do celular, lista da mais perto para a mais longe e horário de funcionamento quando o mapa aberto tem essa informação ("Aberta agora · fecha às 22:00"). Mostra quais aceitam Wellhub quando há confirmação.
+- **Conectar a sua IA:** cada pessoa liga o próprio assistente (Claude, ChatGPT, Perplexity, Le Chat ou Muse) ao app por um conector MCP. A aba IA tem o passo a passo de cada um.
+- **Backup:** exportar e importar os dados num arquivo JSON (aba Perfil).
+- **Sem internet:** o service worker guarda o app; o aviso de versão nova tem botão para atualizar.
 
-- Instala na tela inicial do Android (e do iPhone, pelo menu Compartilhar).
-- Abre sem internet: o service worker guarda o app, as fontes e a lista de academias.
-- Academias perto de você pelo GPS do celular, ou pelo bairro escolhido na lista.
-- Backup: exportar e importar todos os perfis, planos e histórico num arquivo JSON (aba Perfil).
-- Aviso quando há versão nova do app, com botão para atualizar.
-- Fontes servidas pelo próprio app (sem Google Fonts), e uma política de segurança (CSP) que só deixa o app carregar arquivos dele mesmo.
+## Privacidade
+
+- **Localização:** fica só no aparelho da pessoa, para ela ver o mapa. Não é gravada no banco, nem em log, nem no backup. Para buscar academias, o app manda só a região arredondada (cerca de 1 km) para a função `academias`, que repassa a consulta ao OpenStreetMap e devolve a lista sem guardar nada.
+- **Dados de cada pessoa:** treinos, dieta, peso e histórico ficam na conta dela. O RLS do banco garante que cada conta só lê e grava as próprias linhas.
+- **IA conectada:** o assistente só entra depois que a pessoa faz login e toca em Permitir na página do app. Ele usa o token da própria pessoa, então também só vê os dados dela.
+
+## Como funciona
+
+| Parte | O que faz |
+|---|---|
+| GitHub Pages | Hospeda o app (HTML, CSS e JavaScript, sem build) |
+| Supabase Auth | Login por código de e-mail, CAPTCHA do Cloudflare Turnstile e servidor OAuth para as IAs |
+| Supabase Postgres | Perfis, planos, sessões e dieta, com RLS em todas as tabelas |
+| Função `mcp` | Servidor MCP: as ferramentas que a IA da pessoa usa |
+| Função `academias` | Busca academias no OpenStreetMap (Overpass), só para quem está logado |
+| OpenStreetMap | Imagens do mapa e dados das academias, grátis e sem chave |
+
+### Ferramentas do conector MCP
+
+`listar_perfis`, `ver_perfil`, `ver_treino_atual`, `ultimos_treinos`, `sessoes_recentes`, `listar_exercicios`, `salvar_treino`, `ver_dieta`, `salvar_dieta`.
+
+Endereço do conector: `https://<projeto>.supabase.co/functions/v1/mcp`. O Claude e outros assistentes se registram sozinhos (registro dinâmico de OAuth). O Muse não faz isso, então usa um código público fixo (`MUSE_CLIENT_ID` em `js/config.js`), que só aceita devolver para o endereço da Meta.
 
 ## Estrutura
 
 ```
-index.html, manifest.webmanifest, sw.js   app e instalação
-css/  js/  fonts/  icons/  data/           o que vai para o site
-js/cloud.js                                sincronização com o Supabase
-vendor/                                    supabase-js (MIT), copiado sem CDN
-supabase/migrations/                       banco
-supabase/functions/mcp/                    servidor MCP para o Claude de cada pessoa
-oauth/consent.html, js/consent.js          página onde a pessoa autoriza o Claude dela
-docs/                                      desenho das fases 2 e 3
-.github/workflows/pages.yml                publica no GitHub Pages a cada push na main
+index.html, manifest.webmanifest, sw.js   app, instalação e cache offline
+css/app.css                               visual
+js/app.js                                 telas e lógica do app
+js/cloud.js                               sincronização com o Supabase
+js/config.js                              valores públicos (URL, chave publicável, CAPTCHA, Muse)
+js/pwa.js                                 instalação e aviso de versão nova
+oauth/consent.html, js/consent.js         página onde a pessoa autoriza a IA dela
+data/gyms.json                            academias salvas com a informação do Wellhub
+fonts/  icons/                            fontes e ícones servidos pelo próprio app
+vendor/supabase.js                        supabase-js (MIT)
+vendor/leaflet/                           Leaflet 1.9.4 (BSD-2), o mapa
+supabase/migrations/                      banco
+supabase/functions/mcp/                   servidor MCP
+supabase/functions/academias/             busca de academias
+supabase/functions/_shared/               catálogo de exercícios usado pelo MCP
+docs/                                     desenho das fases 2 e 3
+.github/workflows/pages.yml               publica no GitHub Pages a cada push na main
 ```
 
 ## Testar no computador
@@ -38,33 +66,26 @@ docs/                                      desenho das fases 2 e 3
 python3 -m http.server 8080
 ```
 
-Depois abra http://localhost:8080. O service worker funciona em localhost e em HTTPS.
+Depois abra http://localhost:8080. O service worker funciona em localhost e em HTTPS. O login e a busca de academias usam o Supabase de verdade.
 
-## Publicar no GitHub Pages
+## Publicar
 
-1. Crie o repositório `meu-treino` (público) na sua conta do GitHub.
-2. Suba estes arquivos na branch `main`.
-3. Em Settings > Pages, escolha "GitHub Actions" como origem.
-4. O endereço fica `https://<seu-usuario>.github.io/meu-treino/`.
-
-A cada publicação, troque `VERSION` no `sw.js` para os celulares receberem a versão nova.
+- Cada push na `main` publica o app pelo GitHub Actions.
+- A cada publicação, troque `VERSION` no `sw.js` para os celulares receberem a versão nova.
+- Migrações e funções do Supabase são aplicadas à parte (`supabase db push` e `supabase functions deploy`). As funções `mcp` e `academias` rodam com `verify_jwt = false` porque conferem o login elas mesmas.
 
 ## Segurança com o repositório público
 
-- O código pode ser público; os dados não estão nele. Na fase 1, tudo fica no celular de cada pessoa.
-- Nas fases 2 e 3, a chave `anon` do Supabase vai no app e é pública de propósito. Quem protege os dados é o RLS: cada pessoa só lê e grava as próprias linhas (veja `supabase/migrations`).
-- Segredos (service role, SMTP, chave de cifra, chaves de API) ficam só nos segredos do Supabase. Nunca em arquivo do repositório nem no navegador.
-- Cadastro aberto ligado: quem digitar o e-mail recebe o código e cria a conta. Cada conta só vê os próprios dados (RLS).
-- Ligue o "Secret scanning" e o "Push protection" do GitHub no repositório.
+- O código é público; os dados não estão nele.
+- A URL do Supabase, a chave publicável, a site key do Turnstile e o código do Muse são públicos de propósito. Quem protege os dados é o RLS.
+- Segredos (service role, senha do banco, SMTP, secret do CAPTCHA, chaves de API) ficam só no painel do Supabase. Nunca em arquivo do repositório nem no navegador.
+- A política de segurança (CSP) só deixa o app carregar arquivos dele mesmo, falar com o Supabase do app e mostrar as imagens do mapa do OpenStreetMap.
 - Backups exportados (`*backup*.json`) estão no `.gitignore` para não subirem por engano.
+- Deixe ligados o "Secret scanning" e o "Push protection" do GitHub.
 
-## Contas que você precisa criar
+## Licenças e créditos
 
-| Conta | Para quê | Quando |
-|---|---|---|
-| GitHub (repositório `meu-treino` público) | Hospedar o app no GitHub Pages, grátis | Fase 1 |
-| Supabase (plano Free) | Login por e-mail, banco e servidor MCP | Fase 2 |
-| Provedor de e-mail (Resend ou Brevo, plano grátis) | Mandar o código de login; o e-mail embutido do Supabase só manda 2 por hora | Fase 2 |
-| Anthropic Console | Só se quiser o chat do Claude dentro do app com chave própria; para conectar o Claude pelo MCP não precisa | Opcional |
-
-Fontes Barlow e Barlow Condensed: SIL Open Font License 1.1 (`fonts/OFL-LICENSE.txt`).
+- Mapa e dados das academias: © colaboradores do OpenStreetMap, licença ODbL.
+- Leaflet: BSD-2 (`vendor/leaflet/LICENSE.txt`).
+- supabase-js: MIT (`vendor/supabase-LICENSE.txt`).
+- Fontes Barlow e Barlow Condensed: SIL Open Font License 1.1 (`fonts/OFL-LICENSE.txt`).

@@ -1,6 +1,6 @@
 // Academias perto da pessoa, a partir do OpenStreetMap (gratuito, sem chave).
-// O app manda a localização arredondada (~1 km). Esta função consulta o Overpass,
-// guarda o resultado por região (sem nenhum dado de quem pediu) e devolve a lista.
+// O app manda a localização arredondada (~1 km). Esta função só repassa a consulta ao Overpass
+// e devolve a lista. Regra do app: a localização de ninguém é gravada, nem em tabela nem em log.
 // Só responde para quem está logado no app.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
@@ -8,7 +8,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const ORIGENS = ['https://jorge-borba-dataeng.github.io']
 const RAIO_M = 7000
-const VALIDADE_MS = 7 * 24 * 3600 * 1000
 const SERVIDORES = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -80,7 +79,7 @@ async function consulta(lat: number, lng: number): Promise<Academia[]> {
       })
     } catch (e) { ultimo = e }
   }
-  throw new Error('overpass indisponível: ' + String(ultimo))
+  throw new Error('overpass: ' + (typeof ultimo === 'number' ? ultimo : 'sem resposta'))
 }
 
 Deno.serve(async (req) => {
@@ -96,22 +95,13 @@ Deno.serve(async (req) => {
   try { corpo = await req.json() } catch { /* corpo vazio */ }
   const lat = Number(corpo.lat), lng = Number(corpo.lng)
   if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return json({ erro: 'localização inválida' }, 400, h)
-  // Região de ~1 km: a mesma resposta serve para todo mundo por perto.
+  // Região de ~1 km, e nada fica guardado aqui.
   const la = Math.round(lat * 100) / 100, lo = Math.round(lng * 100) / 100
-  const celula = la.toFixed(2) + ',' + lo.toFixed(2)
-
-  const { data: cache } = await admin.from('gym_cache').select('items,fetched_at').eq('cell', celula).maybeSingle()
-  const idade = cache ? Date.now() - new Date(cache.fetched_at).getTime() : Infinity
-  if (cache && idade < VALIDADE_MS) return json({ items: cache.items, at: cache.fetched_at, centro: [la, lo] }, 200, h)
-
   try {
     const items = await consulta(la, lo)
-    const at = new Date().toISOString()
-    await admin.from('gym_cache').upsert({ cell: celula, items, fetched_at: at })
-    return json({ items, at, centro: [la, lo] }, 200, h)
-  } catch (e) {
-    console.error(String(e))
-    if (cache) return json({ items: cache.items, at: cache.fetched_at, centro: [la, lo], antigo: true }, 200, h)
+    return json({ items, centro: [la, lo] }, 200, h)
+  } catch {
+    console.error('overpass indisponível')
     return json({ erro: 'mapa de academias fora do ar, tente mais tarde' }, 503, h)
   }
 })
