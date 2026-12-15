@@ -64,18 +64,6 @@ textarea{min-height:84px;resize:vertical}
 .mrow{display:grid;grid-template-columns:104px 1fr 26px;gap:8px;align-items:center;font-size:14px}
 .mrow .tr{height:8px;background:var(--card2);border-radius:4px;overflow:hidden}
 .mrow .tr i{display:block;height:100%;background:var(--ac)}
-svg.radar{width:100%;height:auto;max-height:360px;display:block;background:var(--card);border:1px solid var(--bd);border-radius:12px}
-svg.radar .rg{fill:none;stroke:var(--bd);stroke-width:1}
-svg.radar .rl{font:500 9px var(--fb);fill:var(--mut)}
-svg.radar .rn{font:700 12px var(--fb);fill:var(--mut)}
-svg.radar .me{fill:var(--fg);stroke:var(--card);stroke-width:3}
-svg.radar .pin{cursor:pointer}
-svg.radar .pin circle{stroke:var(--hi);stroke-width:2;fill:var(--card)}
-svg.radar .pin text{font:700 12px var(--fb);fill:var(--fg);pointer-events:none}
-svg.radar .pin.sim circle{fill:var(--ok);stroke:var(--ok)}
-svg.radar .pin.sim text{fill:var(--bg)}
-svg.radar .pin.nao circle{fill:var(--card2);stroke:var(--mut)}
-svg.radar .pin.on circle{stroke-width:4}
 i.lg{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--ac);vertical-align:-1px}
 i.lg.sim{background:var(--ok);border-color:var(--ok)}
 i.lg.nao{background:var(--card2);border-color:var(--mut)}
@@ -116,8 +104,7 @@ details summary{cursor:pointer;font-weight:600}
 /* visual: anilhas de academia. Títulos condensados, poucas bordas, cor chapada só onde importa. */
 h1,h2,h3{font-weight:800;letter-spacing:0}
 h1{font-size:38px;line-height:1}h2{font-size:28px;line-height:1.02}h3{font-size:21px}
-.card,.kpi,.figbox,.btn,.chip,input,select,textarea,.bub,.ex .thumb,svg.radar{border-radius:4px}
-.card{border:0;border-radius:6px}
+.card,.kpi,.figbox,.btn,.chip,input,select,textarea,.bub,.ex .thumb,.card{border:0;border-radius:6px}
 .sheet{border-radius:10px 10px 0 0}.tag{border-radius:3px}.dots span{border-radius:3px}
 .btn{font-weight:700}
 .btn.pri{background:var(--ac);border-color:var(--ac);color:var(--acfg)}
@@ -232,3 +219,14 @@ input,select,textarea{border-radius:6px}
 
 input.bad,select.bad{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}.fmsg{display:block;font-size:13px;color:var(--warn);margin-top:4px}
 details.aiw{border-top:1px solid var(--bd);padding:10px 0}details.aiw summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}details.aiw[open] summary{margin-bottom:6px}details.aiw p{margin:0 0 8px}
+
+/* mapa das academias */
+.gmap{height:340px;border:1px solid var(--bd);border-radius:4px;overflow:hidden;background:var(--card2);z-index:0}
+.gmap .leaflet-control-attribution{font-size:10px}
+.gpin{display:flex;width:30px;height:30px;box-sizing:border-box;border-radius:50%;align-items:center;justify-content:center;font:700 12px var(--fb);background:var(--card);color:var(--fg);border:2px solid var(--ac);box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:pointer}
+.gpin.sim{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.gpin.nao{background:var(--card2);border-color:var(--mut)}
+.gpin.on{transform:scale(1.25);border-width:3px;border-color:var(--fg)}
+i.lg.me{background:#2563eb;border-color:#fff}
+.okt{color:var(--ok)}
+.gme{display:block;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25)}

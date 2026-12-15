@@ -1,9 +1,9 @@
 /* Service worker do Meu Treino: guarda o app para abrir sem internet.
    Troque VERSION a cada publicação; o app avisa que há versão nova. */
-const VERSION = 'mt-2026-12-15-18';
+const VERSION = 'mt-2026-12-15-19';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'js/config.js', 'vendor/supabase.js', 'js/cloud.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',
+  'css/app.css', 'js/config.js', 'vendor/supabase.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'js/cloud.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2',
   'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-700-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Outros domínios (Supabase, Maps, Wellhub) nunca passam pelo cache.
+  // Outros domínios (Supabase, mapa, Maps, Wellhub) nunca passam pelo cache.
   if (url.origin !== self.location.origin) return;
 
   // Páginas e a lista de academias: rede primeiro, cache se estiver sem internet.
