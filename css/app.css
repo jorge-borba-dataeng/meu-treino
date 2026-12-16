@@ -259,3 +259,15 @@ i.lg.me{background:#2563eb;border-color:#fff}
 .mtab th{font-weight:600;color:var(--mut);text-align:right;padding:4px 0;border-bottom:1px solid var(--bd)}
 .mtab th:first-child,.mtab td:first-child{text-align:left}
 .mtab td{text-align:right;padding:5px 0;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
+/* perguntas extras do perfil */
+.more summary{display:flex;flex-direction:column;gap:2px;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary b::after{content:'›';display:inline-block;margin-left:6px;color:var(--mut);transition:transform .15s}
+.more[open] summary b::after{transform:rotate(90deg)}
+.more .q{gap:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{flex-direction:row;align-items:center;font-weight:600;font-size:14px;gap:0}
+.opt input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;border:0}
+.opt span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
+.opt input:checked+span{background:var(--ac);border-color:var(--ac);color:var(--acfg)}
+.opt input:focus-visible+span{outline:2px solid var(--hi);outline-offset:2px}
