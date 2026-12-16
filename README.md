@@ -16,7 +16,8 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 - **Academias perto de você:** mapa de verdade com a localização do celular, lista da mais perto para a mais longe e horário de funcionamento quando o mapa aberto tem essa informação ("Aberta agora · fecha às 22:00"). Mostra quais aceitam Wellhub quando há confirmação.
 - **Conectar a sua IA:** cada pessoa liga o próprio assistente (Claude, ChatGPT, Perplexity, Le Chat ou Muse) ao app por um conector MCP. A aba IA tem o passo a passo de cada um.
 - **Backup:** exportar e importar os dados num arquivo JSON (aba Perfil).
-- **Sem internet:** o service worker guarda o app; o aviso de versão nova tem botão para atualizar.
+- **Treino que volta de onde parou:** cada série fica salva no celular na hora. Se o sistema fechar o app no meio do treino, ele abre de novo no mesmo exercício, com o descanso contando. Depois de 4 horas parado, pergunta se quer continuar ou encerrar e salvar.
+- **Sem internet:** o service worker guarda o app e tudo é salvo primeiro no celular. As mudanças ficam numa fila e vão para a nuvem quando a conexão volta; a nuvem não passa por cima do que ainda está na fila. O aviso de versão nova tem botão para atualizar.
 
 ## Privacidade
 
@@ -31,7 +32,7 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 |---|---|
 | GitHub Pages | Hospeda o app (HTML, CSS e JavaScript, sem build) |
 | Supabase Auth | Login por código de e-mail, CAPTCHA do Cloudflare Turnstile e servidor OAuth para as IAs |
-| Supabase Postgres | Perfis, planos, sessões e dieta, com RLS em todas as tabelas |
+| Supabase Postgres | Perfis, planos, sessões e dieta, com RLS em todas as tabelas. Guarda os 100 treinos mais recentes de cada perfil |
 | Função `mcp` | Servidor MCP: as ferramentas que a IA da pessoa usa |
 | Função `academias` | Busca academias no OpenStreetMap (Overpass), só para quem está logado |
 | OpenStreetMap | Imagens do mapa e dados das academias, grátis e sem chave |

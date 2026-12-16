@@ -530,13 +530,52 @@ function loadLocal(){
 /* PWA: lista inicial de academias vem do arquivo estático do app */
 if(!S.gyms&&window.fetch){fetch('data/gyms.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(g){if(g&&Array.isArray(g.items)&&!S.gyms){S.gyms=g;if(!UI.session&&!UI.rest&&!UI.modal)render()}}).catch(function(){})}
 var wq=Promise.resolve();
-function fail(e){UI.err='Não consegui salvar na nuvem do app ('+((e&&e.code)||'erro')+'). Os dados continuam neste aparelho.';render()}
-function W(kind,data){
-  var pid=S.pid;lsPut(kind+':'+pid,data);
-  if(!S.C)return;var C=S.C;
-  wq=wq.then(function(){return C.doc(kind+'_'+pid).set(data)}).catch(fail);
+var SAVE_ERR='Não consegui salvar na nuvem do app agora. Os dados continuam neste aparelho e eu tento de novo sozinho.';
+function online(){return navigator.onLine!==false}
+function fail(e){if(!online())return;UI.err=SAVE_ERR;render()}
+/* fila de envio: tudo é salvo primeiro neste aparelho e vai para a nuvem quando der.
+   'docs' guarda quais documentos mudaram (o valor é lido na hora de enviar) e 'ses' os treinos terminados. */
+function outGet(){var o=lsAll().out;return o&&typeof o==='object'?{docs:o.docs&&typeof o.docs==='object'?o.docs:{},ses:Array.isArray(o.ses)?o.ses:[],n:+o.n||0}:{docs:{},ses:[],n:0}}
+function outPut(o){lsPut('out',o)}
+function outClear(){outPut({docs:{},ses:[],n:0})}
+function outCount(){var o=outGet();return Object.keys(o.docs).length+o.ses.length}
+function isDirty(path){return !!outGet().docs[path]}
+function dirty(path){if(!S.cloud)return;var o=outGet();o.n++;o.docs[path]=o.n;outPut(o);flushSoon()}
+function lkey(path){return path==='meta'?'meta':path.replace('_',':')}
+var flT=null,flBusy=false,flWait=1500;
+function flushSoon(ms){clearTimeout(flT);flT=setTimeout(flush,ms==null?1500:ms)}
+function flush(){
+  if(!S.C||!online()||flBusy)return;
+  var C=S.C,o=outGet(),all=lsAll(),jobs=[];
+  Object.keys(o.docs).forEach(function(p){
+    var seq=o.docs[p],v=all[lkey(p)];
+    jobs.push(function(){
+      var done=function(){var q=outGet();if(q.docs[p]===seq){delete q.docs[p];outPut(q)}};
+      if(v==null){done();return}
+      return C.doc(p).set(v).then(done);
+    });
+  });
+  o.ses.forEach(function(x){
+    jobs.push(function(){return C.doc('hist_'+x.pid).collection('items').add(x.rec).then(function(){
+      var q=outGet();q.ses=q.ses.filter(function(y){return !(y.pid===x.pid&&y.rec&&x.rec&&y.rec.d===x.rec.d)});outPut(q);
+    })});
+  });
+  if(!jobs.length)return;
+  flBusy=true;
+  wq=wq.then(function(){return jobs.reduce(function(pr,f){return pr.then(f)},Promise.resolve())}).then(function(){
+    flBusy=false;flWait=1500;
+    if(UI.err===SAVE_ERR){UI.err='';if(!UI.session&&!UI.rest&&!UI.modal)render()}
+    if(outCount())flushSoon();
+    else if(!UI.session&&!UI.rest&&!UI.modal&&UI.tab==='perfil')render();
+  },function(e){
+    flBusy=false;if(S.C!==C)return;
+    fail(e);flWait=Math.min(flWait*2,60000);flushSoon(flWait);
+  });
 }
-function putMeta(){lsPut('meta',S.meta);if(!S.C)return;var C=S.C,m=JSON.parse(JSON.stringify(S.meta));wq=wq.then(function(){return C.doc('meta').set(m)}).catch(fail)}
+function W(kind,data){var pid=S.pid;lsPut(kind+':'+pid,data);dirty(kind+'_'+pid)}
+function putMeta(){lsPut('meta',S.meta);dirty('meta')}
+window.addEventListener('online',function(){if(S.cloud&&UI.sync==='off')retrySync();else flushSoon(0)});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'){clearTimeout(flT);flush();return}if(S.cloud&&UI.sync==='off')retrySync();else flushSoon(0)});
 function savePlan(orig){orig=orig||'manual';S.plan.updatedAt=Date.now();S.plan.by=orig;W('plan',S.plan);regPlan(orig)}
 /* histórico na nuvem dos 3 últimos treinos montados (edições seguidas contam como um só) */
 function regPlan(orig){if(!S.cloud||!S.C||!S.plan)return;var c=S.cloud,pid=S.pid,pl=JSON.parse(JSON.stringify(S.plan));wq=wq.then(function(){return c.registrarTreino(pid,orig,pl)}).catch(function(){})}
@@ -791,7 +830,7 @@ function viewHome(){
   var p=S.profile||{},st=stats(),pl=S.plan,hr=new Date().getHours();
   var gr=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
   var ni=nextDayIdx(),nd=ni>=0?pl.days[ni]:null,meta=p.dias||3;
-  var h='<div class="col" style="gap:14px"><div><p class="mut sm">'+esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</p><h1>'+gr+(p.nome?', '+esc(p.nome):'')+'</h1></div>';
+  var h='<div class="col" style="gap:14px"><div><p class="mut sm">'+esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</p><h1>'+gr+(p.nome?', '+esc(p.nome):'')+'</h1></div>'+resumeCard();
   if(nd){
     h+='<section class="hero"><div class="row between"><span class="eyebrow">'+(S.sessions.length?'Próximo treino':'Seu primeiro treino')+'</span><span class="tag">≈ '+estMin(nd)+' min</span></div>'+
     '<div class="row" style="gap:16px">'+plateSVG(nd.name,ni,104)+'<div class="grow"><h2>'+esc(nd.title)+'</h2><p class="sm" style="opacity:.9">'+nd.items.length+' exercícios · '+nd.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div></div>'+
@@ -1460,8 +1499,31 @@ function endRest(b){clearInterval(restT);UI.rest=null;if(b)beep();render()}
 function startSession(){
   var d=planDay();
   UI.session={d:S.plan.days.indexOf(d),name:d.name,title:d.title,items:JSON.parse(JSON.stringify(d.items)),base:d.items.map(function(x){return x.ex}),e:0,logs:{},cut:{},pv:{},done:false,t0:Date.now()};
-  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wake=l}).catch(function(){})}catch(e){}
+  getWake();
   render();window.scrollTo(0,0);
+}
+/* treino em andamento fica salvo no aparelho: se o celular fechar o app, ele volta de onde parou */
+var curOn=false;
+function saveCur(){
+  var s=UI.session;
+  if(s&&!s.done){lsPut('cur',{pid:S.pid,s:s,r:UI.rest&&UI.rest.end>Date.now()?{end:UI.rest.end,next:UI.rest.next,pr:UI.rest.pr||''}:null,at:Date.now()});curOn=true}
+  else if(curOn&&!UI.resumeAsk)dropCur();
+}
+function dropCur(){var o=lsAll();if(o.cur){delete o.cur;try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}curOn=false}
+function getWake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wake=l}).catch(function(){})}catch(e){}}
+function resumeCur(c){
+  if(c.pid!==S.pid){S.pid=c.pid;lsPut('pid',c.pid);loadLocal();if(S.C)subscribe()}
+  UI.session=c.s;UI.resumeAsk=null;UI.tab='inicio';getWake();
+  if(c.r&&c.r.end>Date.now()){startRest((c.r.end-Date.now())/1000,c.r.next,'');UI.rest.pr=c.r.pr||'';render()}
+  else render();
+  window.scrollTo(0,0);
+}
+function agoTxt(ms){var m=Math.round(ms/60000);if(m<60)return m+' min';var h=Math.floor(m/60);return h+(h===1?' hora':' horas')}
+function resumeCard(){
+  var c=UI.resumeAsk;if(!c)return '';
+  var n=Object.keys(c.s.logs||{}).reduce(function(a,k){return a+((c.s.logs[k]||[]).length)},0);
+  return '<div class="card col"><b>Treino em andamento: '+esc(c.s.title||c.s.name||'')+'</b><p class="sm mut">Você parou há '+agoTxt(Date.now()-c.at)+(n?', com '+n+(n===1?' série feita':' séries feitas'):'')+'. Quer continuar de onde parou?</p>'+
+    '<div class="row"><button class="btn pri grow" data-a="curgo">Continuar</button><button class="btn grow" data-a="curend">'+(n?'Encerrar e salvar':'Descartar')+'</button></div></div>';
 }
 function releaseWake(){try{if(wake){wake.release();wake=null}}catch(e){}}
 function finishEx(){
@@ -1578,7 +1640,7 @@ function finishSession(){
   s.done=true;s.rec=Object.assign({end:Date.now()},rec);
   if(sets){
     S.sessions.unshift(rec);S.sessions=S.sessions.slice(0,30);lsPut('hist:'+S.pid,S.sessions);
-    if(S.C){var hc=S.C,hp=S.pid;wq=wq.then(function(){return hc.doc('hist_'+hp).collection('items').add(rec)}).catch(function(){})}
+    if(S.cloud){var oq=outGet();oq.ses.push({pid:S.pid,rec:rec});oq.ses=oq.ses.slice(-200);outPut(oq);flushSoon(300)}
   }
   releaseWake();render();window.scrollTo(0,0);
 }
@@ -1640,6 +1702,7 @@ function ask(msg){
 
 /* ---------- Render e eventos ---------- */
 function render(){
+  saveCur();
   var app=$('#app'),h;
   if(UI.session)h=viewSession();
   else if(sbClient()&&((CONECTAR&&!S.cloud)||(!S.profile&&(!S.cloud||UI.sync==='checking'||UI.sync==='uploading'||UI.sync==='choose'))))h=viewLogin();
@@ -1783,6 +1846,8 @@ document.addEventListener('click',function(ev){
     var s2=UI.session;
     if(Object.keys(s2.logs).length){finishEx();finishSession()}else{releaseWake();UI.session=null;render()}
   }
+  else if(a==='curgo'){if(UI.resumeAsk)resumeCur(UI.resumeAsk)}
+  else if(a==='curend'){var cq=UI.resumeAsk;UI.resumeAsk=null;if(cq&&Object.keys(cq.s.logs||{}).length){resumeCur(cq);finishEx();finishSession()}else{dropCur();render()}}
   else if(a==='endsession'){UI.session=null;UI.rest=null;render();window.scrollTo(0,0)}
   else if(a==='who'){switchTo(v)}
   else if(a==='newprof'){var nid='p'+Date.now().toString(36);S.meta.profiles.push({id:nid,name:''});putMeta();switchTo(nid)}
@@ -1813,9 +1878,9 @@ document.addEventListener('click',function(ev){
   else if(a==='resend'){sendCode(true)}
   else if(a==='acctback'){UI.acct={step:'email',email:UI.acct?UI.acct.email:'',code:'',msg:''};render()}
   else if(a==='logout'){var sbo=sbClient(),rc=remCfg();if(rc.on&&rc.ep&&sbo){sbo.functions.invoke('lembrete',{body:{acao:'cancelar',endpoint:rc.ep}}).catch(function(){});rc.on=false;rc.ep='';lsPut('rem',rc);UI.rem=null}stopCloud();UI.acct={step:'email',email:'',code:'',msg:''};if(sbo)sbo.auth.signOut().catch(function(){});render()}
-  else if(a==='synccloud'){if(S.cloud)attach(S.cloud)}
+  else if(a==='synccloud'){if(S.cloud){outClear();attach(S.cloud)}}
   else if(a==='syncup'){if(S.cloud)upload(S.cloud)}
-  else if(a==='syncretry'){if(S.uid){var ru={id:S.uid,email:S.user?S.user.email:''};stopCloud();startCloud(ru)}}
+  else if(a==='syncretry'){retrySync()}
 });
 
 /* ---------- Perfis e conexão com o banco do app (o Claude também grava aqui) ---------- */
@@ -1824,19 +1889,22 @@ function subscribe(){
   unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];S.subPid=S.pid;
   if(!S.C)return;
   var pid=S.pid,C=S.C,ok=function(){return pid===S.pid},er=function(){};
-  unsubs.push(C.doc('prof_'+pid).onSnapshot(function(sn){if(!ok())return;if(sn.exists){S.profile=fixProf(sn.data());lsPut('prof:'+pid,sn.data())}if(!UI.session&&!UI.rest)render()},er));
-  unsubs.push(C.doc('wt_'+pid).onSnapshot(function(sn){if(!ok())return;if(sn.exists){S.wt=normWt(sn.data());lsPut('wt:'+pid,sn.data())}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='inicio'||UI.tab==='perfil'))render()},er));
+  unsubs.push(C.doc('prof_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('prof_'+pid))return;if(sn.exists){S.profile=fixProf(sn.data());lsPut('prof:'+pid,sn.data())}if(!UI.session&&!UI.rest)render()},er));
+  unsubs.push(C.doc('wt_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('wt_'+pid))return;if(sn.exists){S.wt=normWt(sn.data());lsPut('wt:'+pid,sn.data())}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='inicio'||UI.tab==='perfil'))render()},er));
   unsubs.push(C.doc('plan_'+pid).onSnapshot(function(sn){
-    if(!ok())return;
+    if(!ok()||isDirty('plan_'+pid))return;
     if(sn.exists){var np=normPlan(sn.data());if(np){S.plan=np;lsPut('plan:'+pid,sn.data());UI.day=Math.min(UI.day,np.days.length-1)}}
     if(!UI.session&&!UI.rest&&!UI.modal)render();
   },er));
-  unsubs.push(C.doc('nut_'+pid).onSnapshot(function(sn){if(!ok())return;if(sn.exists){S.nut=normNut(sn.data());lsPut('nut:'+pid,sn.data())}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='dieta'||UI.tab==='inicio'))render()},er));
-  unsubs.push(C.doc('last_'+pid).onSnapshot(function(sn){if(!ok())return;if(sn.exists){S.last=sn.data()||{};lsPut('last:'+pid,S.last);if(ensureHist())W('last',S.last)}},er));
+  unsubs.push(C.doc('nut_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('nut_'+pid))return;if(sn.exists){S.nut=normNut(sn.data());lsPut('nut:'+pid,sn.data())}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='dieta'||UI.tab==='inicio'))render()},er));
+  unsubs.push(C.doc('last_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('last_'+pid))return;if(sn.exists){S.last=sn.data()||{};lsPut('last:'+pid,S.last);if(ensureHist())W('last',S.last)}},er));
   unsubs.push(C.doc('hist_'+pid).collection('items').orderBy('d','desc').limit(30).onSnapshot(function(q){
     if(!ok())return;
     S.sesIds=q.docs.map(function(d){return d.id});
-    var arr=q.docs.map(function(d){return d.data()});
+    var arr=q.docs.map(function(d){return d.data()}).filter(function(x){return x&&typeof x==='object'});
+    /* treinos feitos sem internet ainda na fila entram junto, sem repetir */
+    outGet().ses.forEach(function(x){if(x.pid===pid&&x.rec&&!arr.some(function(y){return y.d===x.rec.d}))arr.push(x.rec)});
+    arr.sort(function(a,b){return (b.d||0)-(a.d||0)});arr=arr.slice(0,30);
     if(arr.length||!S.sessions.length){S.sessions=arr;lsPut('hist:'+pid,arr)}
     if(!UI.session&&UI.tab==='hist')render();
   },er));
@@ -1850,6 +1918,7 @@ function delProfile(){
   var id=S.pid,ids=S.sesIds.slice();
   if(S.C&&S.cloud){var cl=S.cloud;wq=wq.then(function(){return cl.apagarPerfil(id)}).catch(fail)}
   ['prof:','plan:','last:','hist:','nut:','wt:'].forEach(function(k){var o=lsAll();delete o[k+id];try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}});
+  var oq=outGet();['prof','plan','last','nut','wt'].forEach(function(k){delete oq.docs[k+'_'+id]});oq.ses=oq.ses.filter(function(x){return x.pid!==id});outPut(oq);
   S.meta.profiles=S.meta.profiles.filter(function(x){return x.id!==id});
   if(!S.meta.profiles.length)S.meta.profiles=[{id:'p'+Date.now().toString(36),name:''}];
   putMeta();UI.confirmDel=false;switchTo(S.meta.profiles[0].id);
@@ -1886,7 +1955,7 @@ function startCloud(user){
 }
 function upload(c){
   UI.sync='uploading';render();
-  uploadLocal(c).then(function(){if(S.cloud===c)attach(c)}).catch(function(){
+  uploadLocal(c).then(function(){if(S.cloud===c){outClear();attach(c)}}).catch(function(){
     if(S.cloud!==c)return;UI.sync='off';UI.err='Não consegui enviar seus dados para a nuvem. Eles continuam neste aparelho.';render();
   });
 }
@@ -1913,15 +1982,16 @@ function attach(c){
   S.C=c;UI.sync='on';remResync();
   if(unsubMeta){try{unsubMeta()}catch(e){}}
   unsubMeta=c.doc('meta').onSnapshot(function(sn){
-    if(S.cloud!==c||!sn.exists)return;
+    if(S.cloud!==c||!sn.exists||isDirty('meta'))return;
     var m=sn.data();
     if(m&&Array.isArray(m.profiles)&&m.profiles.length){S.meta=m;lsPut('meta',m)}
     if(!S.meta.profiles.some(function(x){return x.id===S.pid})){S.pid=S.meta.profiles[0].id;lsPut('pid',S.pid);loadLocal()}
     if(S.subPid!==S.pid)subscribe();
     if(!UI.session&&!UI.rest)render();
   },function(){});
-  subscribe();render();
+  subscribe();render();flushSoon(500);
 }
+function retrySync(){if(!S.uid||!online())return;var ru={id:S.uid,email:S.user?S.user.email:''};stopCloud();startCloud(ru)}
 function connect(){
   var sb=sbClient();if(!sb)return;
   sb.auth.onAuthStateChange(function(ev,ses){
@@ -2001,7 +2071,8 @@ function acctCard(first){
     if(UI.sync==='choose')return '<div class="card col"><b>Quais dados você quer manter?</b><p class="sm mut">Sua conta já tem treinos salvos na nuvem, e este aparelho também tem. Escolha um lado.</p>'+
       '<div class="col"><button class="btn pri" data-a="synccloud">Usar os da nuvem</button><button class="btn" data-a="syncup">Enviar os deste aparelho</button></div>'+
       '<p class="xs mut">Enviar troca os perfis da nuvem pelos deste aparelho. Usar os da nuvem troca os deste aparelho pelos da conta.</p></div>';
-    var st={on:'Seus treinos estão salvos na nuvem e aparecem em qualquer aparelho em que você entrar.',uploading:'Enviando os dados deste aparelho para a sua conta…',checking:'Conferindo seus dados na nuvem…',off:'Não consegui falar com a nuvem agora. O app segue salvando neste aparelho.'}[UI.sync]||'';
+    var st={on:'Seus treinos estão salvos na nuvem e aparecem em qualquer aparelho em que você entrar.',uploading:'Enviando os dados deste aparelho para a sua conta…',checking:'Conferindo seus dados na nuvem…',off:online()?'Não consegui falar com a nuvem agora. O app segue salvando neste aparelho.':'Sem internet agora. O app segue salvando neste aparelho e envia quando a conexão voltar.'}[UI.sync]||'';
+    var nq=outCount();if(nq&&UI.sync!=='uploading')st+=' '+(nq===1?'1 alteração esperando para ir para a nuvem.':nq+' alterações esperando para ir para a nuvem.');
     return '<div class="card col"><b>Sua conta</b><p class="sm">'+esc(S.user&&S.user.email||'')+'</p><p class="sm mut">'+st+'</p><div class="row">'+(UI.sync==='off'?'<button class="btn sm" data-a="syncretry">Tentar de novo</button>':'')+'<button class="btn sm" data-a="logout">Sair da conta</button></div></div>';
   }
   if(A.step==='code')return '<div class="card col"><b>Digite o código</b><p class="sm mut">Mandei um código para <b>'+esc(A.email)+'</b>. Ele vale por alguns minutos.</p>'+
@@ -2014,6 +2085,12 @@ function acctCard(first){
 }
 document.addEventListener('input',function(e){var t=e.target;if(!t||!UI.acct)return;if(t.id==='acct-email')UI.acct.email=t.value;else if(t.id==='acct-code')UI.acct.code=t.value});
 document.addEventListener('keydown',function(e){var t=e.target;if(e.key!=='Enter'||!t)return;if(t.id==='acct-email'){e.preventDefault();sendCode()}else if(t.id==='acct-code'){e.preventDefault();verifyCode()}});
+(function(){
+  var c=lsAll().cur;curOn=!!c;if(!c)return;
+  var age=Date.now()-(+c.at||0);
+  if(!c.s||c.s.done||!Array.isArray(c.s.items)||!(age>=0)||age>18*36e5||!(S.meta.profiles||[]).some(function(x){return x.id===c.pid})){dropCur();return}
+  if(age<4*36e5)resumeCur(c);else UI.resumeAsk=c;
+})();
 render();
 requestAnimationFrame(frame);
 connect();

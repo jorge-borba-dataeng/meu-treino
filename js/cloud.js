@@ -15,56 +15,88 @@ function snap(path,row){
 function create(sb,uid){
   var docL={};          // path -> [callbacks]
   var sesL={};          // perfil -> [{limit,cb}]
-  var pending={};       // path -> gravações em andamento (ignora o eco do tempo real)
+  var pending={};       // path -> gravações em andamento
+  var ver={};           // path -> updated_at da última versão que este aparelho já tem
   var channel=null;
 
+  /* Economia: os documentos não usam tempo real (o aparelho não recebe de volta o que ele mesmo gravou).
+     Ao voltar para o app, uma consulta pequena compara as versões e só baixa o que mudou em outro lugar
+     (outro aparelho ou a IA pelo MCP). As sessões de treino seguem no tempo real, chegando uma a uma. */
   function emitDoc(path,row){(docL[path]||[]).slice().forEach(function(f){try{f(snap(path,row))}catch(e){}})}
   function fetchDoc(path){
-    return sb.from('docs').select('data').eq('path',path).maybeSingle().then(function(r){if(r.error)throw r.error;return r.data});
-  }
-  function fetchSessions(perfil,limit){
-    return sb.from('sessions').select('id,data').eq('perfil',perfil).order('d',{ascending:false}).limit(limit).then(function(r){
-      if(r.error)throw r.error;
-      return {docs:(r.data||[]).map(function(x){return {id:x.id,data:function(){return x.data}}})};
+    return sb.from('docs').select('data,updated_at').eq('path',path).maybeSingle().then(function(r){
+      if(r.error)throw r.error;ver[path]=r.data?r.data.updated_at:null;return r.data;
     });
   }
-  function refreshSessions(perfil){
-    (sesL[perfil]||[]).slice().forEach(function(l){fetchSessions(perfil,l.limit).then(l.cb,l.er||function(){})});
+  function refreshDocs(){
+    var ps=Object.keys(docL).filter(function(p){return docL[p].length&&!pending[p]});
+    if(!ps.length)return Promise.resolve();
+    return sb.from('docs').select('path,updated_at').in('path',ps).then(function(r){
+      if(r.error)throw r.error;
+      var now={};(r.data||[]).forEach(function(x){now[x.path]=x.updated_at});
+      ps.forEach(function(p){
+        var v=now.hasOwnProperty(p)?now[p]:null;
+        if(v!==ver[p]&&!pending[p])fetchDoc(p).then(function(row){emitDoc(p,row)},function(){});
+      });
+    }).catch(function(){});
   }
-  function refreshAll(){
-    Object.keys(docL).forEach(function(p){if(docL[p].length&&!pending[p])fetchDoc(p).then(function(row){emitDoc(p,row)},function(){})});
-    Object.keys(sesL).forEach(refreshSessions);
+  function sesWrap(arr){return {docs:arr.map(function(x){return {id:x.id,data:function(){return x.data}}})}}
+  function fetchSessions(perfil,limit){
+    return sb.from('sessions').select('id,d,data').eq('perfil',perfil).order('d',{ascending:false}).limit(limit).then(function(r){
+      if(r.error)throw r.error;return r.data||[];
+    });
   }
+  function loadL(perfil,l){return fetchSessions(perfil,l.limit).then(function(a){l.rows=a;l.cb(sesWrap(a))},l.er||function(){})}
+  /* ao voltar para o app: confere só os ids; baixa as sessões de novo apenas se algo mudou */
+  function checkSessions(perfil){
+    var ls=(sesL[perfil]||[]).slice();if(!ls.length)return;
+    var lim=Math.max.apply(null,ls.map(function(l){return l.limit}));
+    sb.from('sessions').select('id').eq('perfil',perfil).order('d',{ascending:false}).limit(lim).then(function(r){
+      if(r.error)return;
+      var ids=(r.data||[]).map(function(x){return x.id});
+      ls.forEach(function(l){
+        var a=ids.slice(0,l.limit).join(','),b=(l.rows||[]).map(function(x){return x.id}).join(',');
+        if(a!==b)loadL(perfil,l);
+      });
+    },function(){});
+  }
+  function onSes(ev){
+    var n=ev.new||{},o=ev.old||{},p=n.perfil||o.perfil;
+    var per=p?[p]:Object.keys(sesL);
+    per.forEach(function(pf){
+      (sesL[pf]||[]).slice().forEach(function(l){
+        if(ev.eventType==='INSERT'&&n.id&&n.data&&l.rows){
+          if(l.rows.some(function(x){return x.id===n.id}))return;
+          l.rows=l.rows.concat([{id:n.id,d:n.d,data:n.data}]).sort(function(a,b){return (b.d||0)-(a.d||0)}).slice(0,l.limit);
+          try{l.cb(sesWrap(l.rows))}catch(e){}
+        }else loadL(pf,l);
+      });
+    });
+  }
+  function refreshAll(){refreshDocs();Object.keys(sesL).forEach(checkSessions)}
   function ensureChannel(){
-    if(channel)return;
+    if(channel||document.visibilityState==='hidden'||!Object.keys(sesL).some(function(p){return sesL[p].length}))return;
     channel=sb.channel('mt-'+uid)
-      .on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'user_id=eq.'+uid},function(ev){
-        var row=ev.eventType==='DELETE'?null:ev.new,path=(ev.new&&ev.new.path)||(ev.old&&ev.old.path);
-        if(!path||pending[path])return;
-        if(ev.eventType==='DELETE'||!row||row.data===undefined)fetchDoc(path).then(function(r){emitDoc(path,r)},function(){});
-        else emitDoc(path,row);
-      })
-      .on('postgres_changes',{event:'*',schema:'public',table:'sessions',filter:'user_id=eq.'+uid},function(ev){
-        var p=(ev.new&&ev.new.perfil)||(ev.old&&ev.old.perfil);
-        if(p)refreshSessions(p);else Object.keys(sesL).forEach(refreshSessions);
-      })
-      .subscribe(function(st){if(st==='SUBSCRIBED')refreshAll()});
+      .on('postgres_changes',{event:'*',schema:'public',table:'sessions',filter:'user_id=eq.'+uid},onSes)
+      .subscribe(function(st){if(st==='SUBSCRIBED')Object.keys(sesL).forEach(checkSessions)});
   }
+  function dropChannel(){if(channel){var ch=channel;channel=null;try{sb.removeChannel(ch)}catch(e){}}}
 
   function coll(perfil){
     var q={limit:30};
     var api={
       add:function(rec){
         var d=+rec.d||Date.now();
-        return sb.from('sessions').insert({user_id:uid,perfil:perfil,d:d,data:rec}).select('id').single().then(function(r){if(r.error)throw r.error;return {id:r.data.id}});
+        /* reenviar o mesmo treino (fila offline) não duplica: o banco ignora o repetido */
+        return sb.from('sessions').upsert({user_id:uid,perfil:perfil,d:d,data:rec},{onConflict:'user_id,perfil,d',ignoreDuplicates:true}).select('id').then(function(r){if(r.error)throw r.error;var x=(r.data||[])[0];return {id:x?x.id:null}});
       },
       orderBy:function(){return api},
       limit:function(n){q.limit=Math.max(1,Math.min(200,n|0));return api},
       doc:function(id){return {delete:function(){return sb.from('sessions').delete().eq('id',id).then(function(r){if(r.error)throw r.error})}}},
       get:function(){return fetchSessions(perfil,q.limit)},
       onSnapshot:function(cb,er){
-        var l={limit:q.limit,cb:cb,er:er};(sesL[perfil]=sesL[perfil]||[]).push(l);
-        ensureChannel();fetchSessions(perfil,l.limit).then(cb,er||function(){});
+        var l={limit:q.limit,cb:cb,er:er,rows:null};(sesL[perfil]=sesL[perfil]||[]).push(l);
+        ensureChannel();loadL(perfil,l);
         return function(){var a=sesL[perfil]||[],i=a.indexOf(l);if(i>=0)a.splice(i,1)};
       }
     };
@@ -78,21 +110,26 @@ function create(sb,uid){
     return {
       set:function(data){
         pending[path]=(pending[path]||0)+1;
-        return sb.from('docs').upsert({user_id:uid,path:path,data:data},{onConflict:'user_id,path'}).then(function(r){
+        return sb.from('docs').upsert({user_id:uid,path:path,data:data},{onConflict:'user_id,path'}).select('updated_at').then(function(r){
           pending[path]--;if(r.error)throw r.error;
+          var x=(r.data||[])[0];if(x&&x.updated_at)ver[path]=x.updated_at;
         },function(e){pending[path]--;throw e});
       },
       delete:function(){return sb.from('docs').delete().eq('path',path).then(function(r){if(r.error)throw r.error})},
       get:function(){return fetchDoc(path).then(function(row){return snap(path,row)})},
       onSnapshot:function(cb,er){
         (docL[path]=docL[path]||[]).push(cb);
-        ensureChannel();fetchDoc(path).then(function(row){cb(snap(path,row))},er||function(){});
+        fetchDoc(path).then(function(row){cb(snap(path,row))},er||function(){});
         return function(){var a=docL[path]||[],i=a.indexOf(cb);if(i>=0)a.splice(i,1)};
       }
     };
   }
 
-  function onVis(){if(document.visibilityState==='visible')refreshAll()}
+  /* em segundo plano a conexão de tempo real fecha; ao voltar, reabre e confere o que mudou */
+  function onVis(){
+    if(document.visibilityState==='hidden'){dropChannel();return}
+    refreshDocs();if(channel)Object.keys(sesL).forEach(checkSessions);else ensureChannel();
+  }
   document.addEventListener('visibilitychange',onVis);
 
   return {
@@ -105,7 +142,7 @@ function create(sb,uid){
     substituirSessoes:function(perfil,recs){
       return sb.from('sessions').delete().eq('perfil',perfil).then(function(r){
         if(r.error)throw r.error;
-        var rows=(recs||[]).filter(function(x){return x&&typeof x==='object'}).slice(0,200).map(function(x){return {user_id:uid,perfil:perfil,d:+x.d||Date.now(),data:x}});
+        var seen={},rows=(recs||[]).filter(function(x){return x&&typeof x==='object'}).slice(0,200).map(function(x){return {user_id:uid,perfil:perfil,d:+x.d||Date.now(),data:x}}).filter(function(x){if(seen[x.d])return false;seen[x.d]=1;return true});
         if(!rows.length)return;
         return sb.from('sessions').insert(rows).then(function(r2){if(r2.error)throw r2.error});
       });
@@ -115,8 +152,7 @@ function create(sb,uid){
     temDados:function(){return sb.from('docs').select('path',{count:'exact',head:true}).then(function(r){if(r.error)throw r.error;return (r.count||0)>0})},
     close:function(){
       document.removeEventListener('visibilitychange',onVis);
-      docL={};sesL={};
-      if(channel){try{sb.removeChannel(channel)}catch(e){}channel=null}
+      docL={};sesL={};dropChannel();
     }
   };
 }
