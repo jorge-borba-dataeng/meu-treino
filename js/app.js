@@ -721,17 +721,65 @@ function pfMsg(f){var b=UI.pfBad&&UI.pfBad[f];return b?'<span class="fmsg">'+esc
 function opts(name,list,val){val=Array.isArray(val)?val:[];return '<div class="opts">'+list.map(function(o){return '<label class="opt"><input type="checkbox" name="'+name+'" value="'+o[0]+'"'+(val.indexOf(o[0])>-1?' checked':'')+'><span>'+o[1]+'</span></label>'}).join('')+'</div>'}
 function radios(name,list,val){return '<div class="opts">'+list.map(function(o){return '<label class="opt"><input type="radio" name="'+name+'" value="'+o[0]+'"'+(String(val)===String(o[0])?' checked':'')+'><span>'+o[1]+'</span></label>'}).join('')+'</div>'}
 function checked(name){return Array.prototype.map.call(document.querySelectorAll('input[name="'+name+'"]:checked'),function(x){return x.value})}
-function moreCard(p,first){
-  var lim=(p.lim||[]).filter(function(x){return x!=='nada'});
-  return '<details class="card col more"'+(first||UI.moreOpen?' open':'')+'><summary data-a="moreopen"><b>Ajustar o treino e a dieta para você</b><span class="sm mut">Opcional. Sem IA, o app usa estas respostas para montar o plano.</span></summary><div class="col" style="margin-top:10px">'+
-  '<div class="col q"><b class="sm">Quer dar mais atenção a alguma região? <span class="mut">(até 2)</span></b>'+opts('pf-foco',FOCO_L,p.foco)+'</div>'+
-  '<div class="col q"><b class="sm">Sente dor ou tem lesão em algum lugar?</b>'+opts('pf-lim',LIM_L,lim)+'<p class="xs mut">O app evita os exercícios que mais forçam essa região. Com dor, procure um profissional antes de treinar.</p></div>'+
-  '<div class="col q"><b class="sm">Na academia, você prefere</b>'+radios('pf-maq',[['','Tanto faz'],['maq','Máquinas'],['livre','Pesos livres']],p.maq||'')+'</div>'+
-  '<div class="col q"><b class="sm">Cardio no fim do treino</b>'+radios('pf-cardio',[['auto','Conforme o objetivo'],['sim','Sempre'],['nao','Não']],p.cardio||'auto')+'</div>'+
-  '<div class="col q"><b class="sm">Quantas refeições por dia</b>'+radios('pf-ref',[[3,'3'],[4,'4'],[5,'5'],[6,'6']],p.ref||4)+'</div>'+
-  '<div class="col q"><b class="sm">Na comida, você</b>'+opts('pf-rest',REST_L,p.rest)+'</div>'+
-  '<div class="col q"><b class="sm">Orçamento da dieta</b>'+radios('pf-econ',[[0,'Normal'],[1,'Econômico']],p.econ?1:0)+'</div>'+
-  '</div></details>';
+/* ---------- Perguntas "do seu jeito" (treino na aba Treino, dieta na aba Dieta) ----------
+   As respostas ficam só no perfil da pessoa, junto com o resto do perfil. */
+var QZ={
+ tr:{t:'Treino do seu jeito',done:'Montar meu treino',steps:[
+  {k:'foco',q:'Quer dar mais atenção a alguma região?',h:'Escolha até 2. Elas ganham mais exercícios e uma série a mais.',m:2,l:FOCO_L,none:'Nenhuma em especial'},
+  {k:'lim',q:'Sente dor ou tem lesão em algum lugar?',h:'O app tira os exercícios que mais forçam a região. Com dor, procure um profissional antes de treinar.',m:4,l:LIM_L,none:'Não sinto dor'},
+  {k:'maq',q:'Na academia, você prefere',h:'O app dá preferência ao tipo escolhido.',l:[['','Tanto faz'],['maq','Máquinas'],['livre','Pesos livres']],gym:1},
+  {k:'cardio',q:'Cardio no fim do treino?',h:'Conforme o objetivo: entra quando o objetivo é emagrecer ou saúde.',l:[['auto','Conforme o objetivo'],['sim','Sempre'],['nao','Não']]}]},
+ dt:{t:'Dieta do seu jeito',done:'Montar minha dieta',steps:[
+  {k:'ref',q:'Quantas refeições por dia?',h:'O app divide as calorias do dia entre elas.',l:[[3,'3'],[4,'4'],[5,'5'],[6,'6']]},
+  {k:'rest',q:'Tem alguma restrição na comida?',h:'Escolha quantas quiser.',m:6,l:null,none:'Como de tudo'},
+  {k:'econ',q:'Qual o orçamento da dieta?',h:'No econômico, o app evita os alimentos mais caros.',l:[[0,'Normal'],[1,'Econômico']]}]}
+};
+function qzSteps(k){var p=S.profile||{};QZ.dt.steps[1].l=QZ.dt.steps[1].l||REST_L;return QZ[k].steps.filter(function(x){return !x.gym||p.local==='gym'})}
+function qzVals(k){var p=S.profile||{};return k==='tr'?{foco:(p.foco||[]).slice(),lim:(p.lim||[]).filter(function(x){return LIM[x]}),maq:p.maq||'',cardio:p.cardio||'auto'}:{ref:p.ref||4,rest:(p.rest||[]).slice(),econ:p.econ?1:0}}
+function qzLab(l,v){for(var i=0;i<l.length;i++)if(String(l[i][0])===String(v))return l[i][1];return ''}
+function qzDone(k){var p=S.profile||{};return k==='tr'?!!(p.ajt||(p.foco||[]).length||(p.lim||[]).length||p.maq||(p.cardio&&p.cardio!=='auto')):!!(p.ajd||(p.rest||[]).length||p.econ||(p.ref&&+p.ref!==4))}
+function qzSum(k){var v=qzVals(k),o=[];
+  if(k==='tr'){
+    o.push(v.foco.length?'Foco em '+v.foco.map(function(x){return qzLab(FOCO_L,x).toLowerCase()}).join(' e '):'Corpo todo por igual');
+    if(v.lim.length)o.push('Poupando '+v.lim.map(function(x){return qzLab(LIM_L,x).toLowerCase()}).join(' e '));
+    if(v.maq&&(S.profile||{}).local==='gym')o.push(v.maq==='maq'?'Mais máquinas':'Mais pesos livres');
+    o.push(v.cardio==='sim'?'Com cardio':v.cardio==='nao'?'Sem cardio':'Cardio conforme o objetivo');
+  }else{
+    o.push(v.ref+' refeições');
+    if(v.rest.length)o.push(v.rest.map(function(x){return qzLab(REST_L,x)}).join(', '));
+    if(v.econ)o.push('Econômica');
+  }
+  return o}
+function fitCard(k){
+  if(!S.profile)return '';
+  var ok=qzDone(k),n=qzSteps(k).length;
+  return '<div class="card col fit"><div class="row" style="align-items:flex-start"><span class="fiti" aria-hidden="true">'+(k==='tr'?'<svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 1.5-3 3-3M15 7c0-2-1.5-3-3-3"/></svg>')+'</span>'+
+  '<div class="grow col" style="gap:4px"><b class="fitt">'+QZ[k].t+'</b>'+
+  (ok?'<div class="fitchips">'+qzSum(k).map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div>':
+   '<p class="sm mut">'+(k==='tr'?'Responda '+n+' perguntas rápidas e o app monta um treino com o seu foco, sem os exercícios que doem.':'Responda '+n+' perguntas rápidas e o app monta um cardápio com as suas refeições e restrições.')+'</p>')+
+  '</div></div><button class="btn'+(ok?'':' pri')+'" data-a="qzopen" data-v="'+k+'">'+(ok?'Mudar respostas':'Responder agora · 1 min')+'</button></div>';
+}
+function qzHTML(m){
+  var st=qzSteps(m.k),x=st[m.s],v=m.a[x.k],multi=!!x.m,last=m.s===st.length-1;
+  var on=function(val){return multi?v.indexOf(val)>-1:String(v)===String(val)};
+  var aiOwned=m.k==='tr'?(S.plan&&S.plan.by==='claude'):(S.nut&&S.nut.diet&&S.nut.diet.by==='claude');
+  return '<div class="col qz"><div class="row between"><span class="kl">'+QZ[m.k].t+'</span><button class="btn sm" data-a="close">Fechar</button></div>'+
+  '<div class="qzbar" aria-hidden="true">'+st.map(function(_,i){return '<i'+(i<=m.s?' class="on"':'')+'></i>'}).join('')+'</div>'+
+  '<p class="xs mut">Pergunta '+(m.s+1)+' de '+st.length+'</p>'+
+  '<h2>'+x.q+'</h2><p class="sm mut">'+x.h+'</p>'+
+  '<div class="qzopts" role="group" aria-label="'+esc(x.q)+'">'+x.l.map(function(o){return '<button class="qo'+(on(o[0])?' on':'')+'" aria-pressed="'+on(o[0])+'" data-a="qzt" data-v="'+esc(String(o[0]))+'">'+esc(o[1])+'</button>'}).join('')+
+  (x.none?'<button class="qo'+(v.length?'':' on')+'" aria-pressed="'+!v.length+'" data-a="qzt" data-v="__none">'+esc(x.none)+'</button>':'')+'</div>'+
+  (multi&&x.m<x.l.length?'<p class="xs mut">'+(v.length>=x.m?'Você já escolheu '+x.m+'. Toque numa escolhida para trocar.':'Até '+x.m+'.')+'</p>':'')+
+  (last&&aiOwned?'<p class="xs mut">'+(m.k==='tr'?'O treino atual, montado pela sua IA, será trocado pelo montado pelo app.':'A dieta atual, montada pela sua IA, será trocada pela montada pelo app.')+'</p>':'')+
+  '<div class="row">'+(m.s?'<button class="btn" data-a="qzb">Voltar</button>':'')+'<button class="btn pri grow" data-a="qzn">'+(last?QZ[m.k].done:'Próxima')+'</button></div></div>';
+}
+function qzSave(m){
+  var a=m.a,p=Object.assign({},S.profile);
+  if(m.k==='tr'){p.foco=a.foco.filter(function(x){return FOCO[x]}).slice(0,2);p.lim=a.lim.filter(function(x){return LIM[x]});p.maq={maq:1,livre:1}[a.maq]?a.maq:'';p.cardio={sim:1,nao:1}[a.cardio]?a.cardio:'auto';p.ajt=1}
+  else{p.ref=clamp(+a.ref||4,3,6);p.rest=a.rest.filter(function(x){return REST_L.some(function(r){return r[0]===x})});p.econ=!!+a.econ;p.ajd=1}
+  S.profile=p;W('prof',p);
+  if(m.k==='tr'){S.plan=gen(p);UI.day=0;savePlan('app')}
+  else{var gd=dietGen();if(gd){S.nut.diet=gd;UI.dv=0;UI.dopen=true;saveNut()}}
 }
 function viewProfile(){
   var p=S.profile||{sexo:'M',peso:75,alt:175,obj:'hip',nivel:'ini',dias:3,tempo:60,local:'gym'};
@@ -757,7 +805,7 @@ function viewProfile(){
   '<label>Onde treina'+sel('pf-local',[['gym','Academia completa'],['home','Halteres e banco'],['body','Peso do corpo']],p.local)+'</label></div>'+
   '<label>Água por toque (ml)<input id="pf-copo"'+pfBad('copo')+' type="number" inputmode="numeric" min="0" max="2000" step="10" value="'+esc(UI.pf&&'copo' in UI.pf?UI.pf.copo:copoMl())+'">'+pfMsg('copo')+'</label>'+
   '<p class="xs mut" style="margin-top:-4px">Quanto o botão de água soma a cada toque, de 0 a 2000 ml. Use o tamanho do seu copo ou garrafa. Com 0, o botão rápido some da tela inicial.</p>'+
-  '</div>'+moreCard(p,first)+
+  '</div>'+
   (first?'':wtCard(p))+
   '<p class="xs mut">As cargas são estimativas gerais para a primeira semana. Comece leve, ajuste pela sua sensação e procure um profissional se tiver dor ou lesão.</p>'+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
@@ -1171,6 +1219,7 @@ function viewPlan(){
   var status=S.dbState==='ok'?'':'';
   return '<div class="col">'+
   '<div class="row between"><div class="grow"><h1>'+esc(p&&p.nome?'Olá, '+p.nome:pl.title)+'</h1><p class="mut sm">'+esc(pl.title)+' · '+pl.days.length+' dias'+(pl.by==='claude'?(S.sample?' · montado pelo Claude':' · montado pela IA'):'')+'</p></div></div>'+
+  fitCard('tr')+
   '<div class="chips" role="tablist">'+pl.days.map(function(x,i){return '<button class="chip'+(i===di?' on':'')+'" data-a="day" data-v="'+i+'"><span class="pdot" style="background:'+PLATE[i%PLATE.length][0]+'"></span>Treino '+esc(x.name)+'</button>'}).join('')+'</div>'+
   '<div><h2>'+esc(d.name)+' · '+esc(d.title)+'</h2><p class="mut sm">'+d.items.length+' exercícios · '+d.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div>'+
   '<button class="btn pri lg" data-a="start">Começar treino guiado</button>'+
@@ -1183,7 +1232,7 @@ function viewPlan(){
   '</div>';
 }
 function viewEmpty(){
-  return '<div class="col"><h1>Sem treino ainda</h1><p class="mut">Seu perfil está salvo, mas não há plano. Gere um a partir do perfil ou peça '+(S.sample?'ao Claude':'à sua IA')+'.</p><button class="btn pri lg" data-a="regen">Gerar plano pelo perfil</button><button class="btn lg" data-a="tab" data-v="claude">'+askAI()+'</button></div>';
+  return '<div class="col"><h1>Sem treino ainda</h1><p class="mut">Seu perfil está salvo, mas não há plano. Gere um a partir do perfil ou peça '+(S.sample?'ao Claude':'à sua IA')+'.</p>'+fitCard('tr')+'<button class="btn pri lg" data-a="regen">Gerar plano pelo perfil</button><button class="btn lg" data-a="tab" data-v="claude">'+askAI()+'</button></div>';
 }
 function fmtD(t){try{return new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}catch(e){return ''}}
 function viewHist(){
@@ -1297,7 +1346,7 @@ function viewDieta(){
   '<div class="card col"><div class="row between"><span class="kl">Calorias</span><span class="sm mut">meta '+fmt(G.kcal)+' kcal</span></div>'+
   '<div class="row" style="align-items:baseline;gap:6px"><span class="big">'+fmt(t.k)+'</span><span class="mut">kcal</span></div>'+pbar(t.k,G.kcal)+
   '<div class="grid3">'+[['Proteína',t.p,G.prot,'pro'],['Carbo',t.c,G.carb,'car'],['Gordura',t.f,G.fat,'gor']].map(function(m){return '<div><div class="kl">'+m[0]+'</div><div class="sm"><b>'+fmt(m[1])+'</b> / '+m[2]+' g</div>'+pbar(m[1],m[2],m[3])+'</div>'}).join('')+'</div></div>'+
-  dietCard()+waterCard(key);
+  dietCard()+fitCard('dt')+waterCard(key);
   MEALS.forEach(function(M){
     var its=[];(d.it||[]).forEach(function(x,i){if((x.m||'ceia')===M[0])its.push([x,i])});
     var sum=its.reduce(function(a,b){return a+(+b[0].k||0)},0);
@@ -1322,7 +1371,7 @@ function dietHint(mk){var gs=dietMealsFor(mk);if(!gs.length)return '';
   return '<p class="sm mut dhint">Na sua dieta: '+its.join(', ')+'</p>'}
 function dietCard(){
   var dt=S.nut.diet;
-  if(!dt)return '<div class="card col"><b>Monte sua dieta</b><p class="sm mut">O app monta um cardápio com as metas do seu perfil e alimentos do dia a dia, com opção para dia de treino e de descanso. Funciona sem internet e sem IA. Se a sua IA estiver conectada, peça a dieta a ela.</p><button class="btn pri" data-a="gendiet">Montar minha dieta</button>'+(S.sample?'<button class="btn" data-a="askdiet">Pedir ao Claude</button>':'')+'</div>';
+  if(!dt)return '<div class="card col"><b>Monte sua dieta</b><p class="sm mut">O app monta um cardápio com as metas do seu perfil e alimentos do dia a dia, com opção para dia de treino e de descanso. Funciona sem internet e sem IA. Se a sua IA estiver conectada, peça a dieta a ela.</p><button class="btn pri" data-a="'+(qzDone('dt')?'gendiet':'qzopen')+'" data-v="dt">Montar minha dieta</button>'+(S.sample?'<button class="btn" data-a="askdiet">Pedir ao Claude</button>':'')+'</div>';
   var vi=Math.min(UI.dv||0,dt.variants.length-1),V=dt.variants[vi],vk=V.meals.reduce(function(a,m){return a+m.items.reduce(function(b,x){return b+x.k},0)},0);
   return '<div class="card col dcard"><div class="row between"><span class="kl">'+(dt.by==='claude'?(S.sample?'Dieta do Claude':'Dieta da sua IA'):'Sua dieta')+'</span><span class="sm mut">'+fmt(vk)+' kcal</span></div><b>'+esc(dt.title)+'</b>'+
   (dt.variants.length>1?'<div class="chips">'+dt.variants.map(function(v,i){return '<button class="chip'+(i===vi?' on':'')+'" data-a="dvar" data-v="'+i+'">'+esc(v.name)+'</button>'}).join('')+'</div>':'')+
@@ -1499,14 +1548,36 @@ function museId(){var c=window.MT_CONFIG||{};return /^[0-9a-f-]{36}$/.test(c.MUS
 function museMsg(){return 'Conecte o servidor MCP "Meu Treino".\nEndereço (URL): '+mcpUrl()+'\nAutenticação: OAuth\nID do cliente (client ID): '+museId()+'\nNão use o meu e-mail no ID do cliente. Depois abra a tela de login do Meu Treino para eu entrar com o meu e-mail.'}
 function museBox(){if(!museId())return '';return '<p class="sm"><b>ID do cliente (código do Muse)</b></p><div class="mcpurl">'+esc(museId())+'</div><button class="btn" data-a="copymuseid">'+(UI.museIdCopied?'Código copiado':'Copiar código do Muse')+'</button>'+
   '<p class="xs mut">Texto pronto para mandar na conversa com o Muse:</p><div class="mcpurl" style="white-space:pre-wrap">'+esc(museMsg())+'</div><button class="btn" data-a="copymuse">'+(UI.museCopied?'Texto copiado':'Copiar texto para o Muse')+'</button>'}
+/* Quais IAs a pessoa já autorizou: lido na hora do próprio login (Supabase Auth), só na memória da tela. Nada é gravado. */
+var AI_RE={'Claude':/claude|anthropic/i,'ChatGPT':/chatgpt|openai/i,'Perplexity':/perplexity/i,'Le Chat (Mistral)':/mistral|le ?chat/i,'Muse (Meta)':/muse|meta/i};
+function grantsLoad(force){
+  if(S.sample||!S.cloud||UI.grBusy||(navigator.onLine===false))return;
+  if(!force&&UI.grAt&&Date.now()-UI.grAt<60000)return;
+  var sb=sbClient();if(!sb||!sb.auth||!sb.auth.oauth||!sb.auth.oauth.listGrants)return;
+  UI.grBusy=1;
+  sb.auth.oauth.listGrants().then(function(r){
+    UI.grBusy=0;UI.grAt=Date.now();
+    var d=r&&!r.error?r.data:null,arr=Array.isArray(d)?d:(d&&(d.grants||d.items||d.data))||null;
+    if(!Array.isArray(arr))return;
+    var L=arr.map(function(g){var c=(g&&g.client)||{};return {id:String(g.client_id||c.client_id||c.id||''),n:String(g.client_name||c.client_name||c.name||'')}});
+    var ch=JSON.stringify(L)!==JSON.stringify(UI.grants);UI.grants=L;
+    if(ch&&UI.tab==='claude'&&!UI.modal&&!UI.session&&!UI.rest)render();
+  }).catch(function(){UI.grBusy=0});
+}
+function aiConn(a){var g=UI.grants;if(!g||!g.length)return false;var re=AI_RE[a[0]],mid=a[3]==='muse'?museId():'';
+  return g.some(function(x){return (mid&&x.id===mid)||(re&&re.test(x.n))})}
+var OKC='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.5 3.5 7.5-8"/></svg>';
 function mcpCard(){
   var u=mcpUrl();if(!u)return '<div class="card"><p class="sm mut">O app já monta o treino (pelo seu perfil) e a dieta (aba Dieta) sozinho, sem IA.</p></div>';
+  setTimeout(grantsLoad,0);
+  var con=AIS.filter(aiConn).map(function(a){return a[0]});
   return '<div class="card col"><b>Endereço do Meu Treino</b>'+
   '<p class="sm mut">Todo assistente que aceita conectores MCP usa este mesmo endereço. Você entra com o seu e-mail do app e escolhe se permite o acesso.</p>'+
   '<div class="mcpurl">'+esc(u)+'</div>'+
   '<button class="btn" data-a="copymcp">'+(UI.copied?'Endereço copiado':'Copiar endereço')+'</button></div>'+
   '<div class="card col"><b>Como conectar em cada assistente</b>'+
-  AIS.map(function(a){return '<details class="aiw"'+(a[3]==='muse'&&UI.museOpen?' open':'')+'><summary>'+a[0]+'</summary><p class="xs mut">'+a[1]+'</p><ol class="sm" style="margin:0;padding-left:20px;display:grid;gap:6px">'+a[2].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol>'+(a[3]==='muse'?museBox():'')+'</details>'}).join('')+
+  (con.length?'<p class="sm aion">'+OKC+'<span>Conectado: '+esc(con.join(con.length>2?', ':' e ').replace(/, ([^,]*)$/,' e $1'))+'</span></p>':'')+
+  AIS.map(function(a){var ok=aiConn(a);return '<details class="aiw'+(ok?' ok':'')+'"'+(a[3]==='muse'&&UI.museOpen?' open':'')+'><summary><span class="grow">'+a[0]+'</span>'+(ok?'<span class="aic">'+OKC+'Conectado</span>':'')+'</summary><p class="xs mut">'+a[1]+'</p><ol class="sm" style="margin:0;padding-left:20px;display:grid;gap:6px">'+a[2].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol>'+(a[3]==='muse'?museBox():'')+'</details>'}).join('')+
   '<p class="xs mut">Gemini e Copilot ainda não aceitam esse tipo de conexão no Brasil. Os menus podem mudar de nome com o tempo.</p></div>'+
   '<div class="card col"><p class="xs mut">Depois de conectar, peça, por exemplo: “Monte um treino de 4 dias para mim no Meu Treino”. A IA lê o seu perfil e salva o treino. Para a dieta: “Monte uma dieta para o meu objetivo no Meu Treino”.</p>'+
   '<p class="xs mut">O app também monta o treino e a dieta sozinho, sem IA, pelas abas Treino e Dieta.</p></div>';
@@ -1517,6 +1588,7 @@ function whoHTML(){
 }
 function modalHTML(){
   var m=UI.modal;if(!m)return '';
+  if(m.t==='qz')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+QZ[m.k].t+'">'+qzHTML(m)+'</div></div>';
   var d=S.plan&&planDay(),h='';
   if(m.t==='ex'){
     var it=d.items[m.i],r=rx(it),w=nextW(r),L=S.last[r.id];
@@ -1972,11 +2044,20 @@ document.addEventListener('click',function(ev){
   else if(a==='addmodal'){UI.modal={t:'add',g:'peito'};render()}
   else if(a==='addg'){UI.modal={t:'add',g:v};render()}
   else if(a==='addto'){var e3=EXBY[D.id],pr3=presc(e3,S.profile),d3=planDay();if(d3.items.length<14){d3.items.push({ex:e3.id,sets:pr3.sets,reps:pr3.reps,rest:pr3.rest});savePlan()}UI.modal=null;render()}
+  else if(a==='qzopen'){if(!S.profile||!QZ[v])return;UI.modal={t:'qz',k:v,s:0,a:qzVals(v)};render()}
+  else if(a==='qzt'){var qm=UI.modal;if(!qm||qm.t!=='qz')return;var qx=qzSteps(qm.k)[qm.s],qv=qm.a[qx.k];
+    if(qx.m){if(v==='__none')qm.a[qx.k]=[];else{var qi=qv.indexOf(v);if(qi>-1)qv.splice(qi,1);else{if(qv.length>=qx.m)qv.shift();qv.push(v)}}}
+    else qm.a[qx.k]=typeof qx.l[0][0]==='number'?+v:v;
+    render()}
+  else if(a==='qzb'){if(UI.modal&&UI.modal.s>0){UI.modal.s--;render()}}
+  else if(a==='qzn'){var qn=UI.modal;if(!qn||qn.t!=='qz')return;if(qn.s<qzSteps(qn.k).length-1){qn.s++;render();return}
+    qzSave(qn);UI.modal=null;render();window.scrollTo(0,0)}
   else if(a==='regen'){S.plan=gen(S.profile);UI.day=0;savePlan('app');render()}
   else if(a==='saveprofile'){
-    var raw={nome:$('#pf-nome').value||'',sexo:$('#pf-sexo').value,nasc:($('#pf-nasc').value||'').trim(),peso:$('#pf-peso').value,alt:$('#pf-alt').value,obj:$('#pf-obj').value,nivel:$('#pf-nivel').value,dias:$('#pf-dias').value,tempo:$('#pf-tempo').value,local:$('#pf-local').value,copo:$('#pf-copo').value,foco:checked('pf-foco').slice(0,2),lim:checked('pf-lim'),maq:(checked('pf-maq')[0]||''),cardio:(checked('pf-cardio')[0]||'auto'),ref:+(checked('pf-ref')[0]||4),rest:checked('pf-rest'),econ:checked('pf-econ')[0]==='1'};
+    var p0=S.profile||{},wasFirst=!S.profile;
+    var raw={nome:$('#pf-nome').value||'',sexo:$('#pf-sexo').value,nasc:($('#pf-nasc').value||'').trim(),peso:$('#pf-peso').value,alt:$('#pf-alt').value,obj:$('#pf-obj').value,nivel:$('#pf-nivel').value,dias:$('#pf-dias').value,tempo:$('#pf-tempo').value,local:$('#pf-local').value,copo:$('#pf-copo').value,foco:(p0.foco||[]).slice(0,2),lim:p0.lim||[],maq:p0.maq||'',cardio:p0.cardio||'auto',ref:+(p0.ref||4),rest:p0.rest||[],econ:!!p0.econ};
     var p={nome:raw.nome.trim().slice(0,40),sexo:raw.sexo,nasc:raw.nasc,idade:Math.round((S.profile&&S.profile.idade)||0),peso:num('pf-peso',0),alt:Math.round(num('pf-alt',0)),obj:raw.obj,nivel:raw.nivel,dias:+raw.dias,tempo:+raw.tempo,local:raw.local,copo:String(raw.copo).trim()===''?NaN:Math.round(num('pf-copo',NaN)),
-      foco:raw.foco.filter(function(x){return FOCO[x]}),lim:raw.lim.filter(function(x){return LIM[x]}),maq:{maq:1,livre:1}[raw.maq]?raw.maq:'',cardio:{sim:1,nao:1}[raw.cardio]?raw.cardio:'auto',ref:clamp(raw.ref||4,3,6),rest:raw.rest.filter(function(x){return REST_L.some(function(r){return r[0]===x})}),econ:raw.econ};
+      foco:raw.foco.filter(function(x){return FOCO[x]}),lim:raw.lim.filter(function(x){return LIM[x]}),maq:{maq:1,livre:1}[raw.maq]?raw.maq:'',cardio:{sim:1,nao:1}[raw.cardio]?raw.cardio:'auto',ref:clamp(raw.ref||4,3,6),rest:raw.rest.filter(function(x){return REST_L.some(function(r){return r[0]===x})}),econ:raw.econ,ajt:p0.ajt||0,ajd:p0.ajd||0};
     var bad={};
     if(p.nasc){var ag=ageFrom(p.nasc);if(ag==null||ag<14||ag>90)bad.nasc='Idade entre 14 e 90 anos.';else p.idade=ag}
     else if(!p.idade)bad.nasc='Informe a data de nascimento.';
@@ -1988,7 +2069,7 @@ document.addEventListener('click',function(ev){
     UI.err='';S.profile=p;W('prof',p);logWeight(p.peso);
     var mp=S.meta.profiles.filter(function(x){return x.id===S.pid})[0];if(mp&&mp.name!==p.nome){mp.name=p.nome;putMeta()}
     if(D.gen==='1'||!S.plan){S.plan=gen(p);UI.day=0;savePlan('app');if(S.nut&&S.nut.diet&&S.nut.diet.by==='app'){var gd2=dietGen();if(gd2){S.nut.diet=gd2;UI.dv=0;saveNut()}}}
-    UI.tab='inicio';render();window.scrollTo(0,0);
+    UI.tab=wasFirst?'treino':'inicio';render();window.scrollTo(0,0);
   }
   else if(a==='wtadd'){
     var nw=Math.round(num('wt-new',0)*10)/10;
@@ -2106,6 +2187,7 @@ function delProfile(){
   if(!S.meta.profiles.length)S.meta.profiles=[{id:'p'+Date.now().toString(36),name:''}];
   putMeta();UI.confirmDel=false;switchTo(S.meta.profiles[0].id);
 }
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&UI.tab==='claude')grantsLoad(true)});
 /* ---------- Conta e sincronização (Supabase) ---------- */
 var SB=null,unsubMeta=null;
 function sbClient(){

@@ -271,3 +271,23 @@ i.lg.me{background:#2563eb;border-color:#fff}
 .opt span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
 .opt input:checked+span{background:var(--ac);border-color:var(--ac);color:var(--acfg)}
 .opt input:focus-visible+span{outline:2px solid var(--hi);outline-offset:2px}
+/* "Do seu jeito": cartão em destaque nas abas Treino e Dieta e perguntas uma por vez */
+.fit{border-color:var(--ac);background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 14%,var(--card)),var(--card) 70%)}
+.fiti{flex:none;width:40px;height:40px;border-radius:12px;background:var(--ac);display:grid;place-items:center}
+.fiti svg{width:24px;height:24px;fill:none;stroke:var(--acfg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fitt{font:700 20px var(--fd);letter-spacing:.01em}
+.fitchips{display:flex;flex-wrap:wrap;gap:6px}
+.fitchips span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:14px;background:var(--card2)}
+.qzbar{display:flex;gap:6px}.qzbar i{flex:1;height:5px;border-radius:3px;background:var(--card2)}.qzbar i.on{background:var(--ac)}
+.qz h2{line-height:1.1}
+.qzopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qo{font:600 16px var(--fb);min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer;text-align:center}
+.qo.on{background:var(--ac);border-color:var(--ac);color:var(--acfg)}
+.qo:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+/* IA já conectada: check verde */
+.aic{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--ok)}
+.aic svg,.aion svg{width:18px;height:18px;flex:none}
+.aic svg circle,.aion svg circle{fill:var(--ok)}
+.aic svg path,.aion svg path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.aion{display:flex;align-items:center;gap:8px;color:var(--ok);font-weight:600}
+details.aiw.ok summary{color:var(--fg)}
