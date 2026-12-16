@@ -30,3 +30,7 @@ verify_jwt = false
 [functions.academias]
 # A função confere o login do app ela mesma (auth.getUser).
 verify_jwt = false
+
+[functions.lembrete]
+# A função confere o login do app (auth.getUser) ou o token do agendador ela mesma.
+verify_jwt = false

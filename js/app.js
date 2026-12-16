@@ -524,6 +524,7 @@ function loadLocal(){
   S.last=o['last:'+pid]||(lg?o['state/last']:null)||{};
   S.sessions=o['hist:'+pid]||(lg?o['sessions']:null)||[];
   S.nut=normNut(o['nut:'+pid]);
+  if(ensureHist())lsPut('last:'+pid,S.last);
 }
 (function(){var o=lsAll();S.meta=o.meta||{profiles:[{id:'p1',name:''}]};S.pid=o.pid||S.meta.profiles[0].id;S.gyms=o.gyms||null;loadLocal()})();
 /* PWA: lista inicial de academias vem do arquivo estático do app */
@@ -671,9 +672,46 @@ function viewProfile(){
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
   (first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">'+(S.cloud?'Começar':'Montar meu treino')+'</button>'+(S.cloud?'<button class="btn sm ghost" data-a="logout">Entrar com outro e-mail</button>':''):
    '<div class="col"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Salvar e remontar o plano</button><button class="btn lg" data-a="saveprofile" data-gen="0">Salvar só o perfil</button></div>')+
-  (first?'':acctCard(false)+backupCard())+
+  (first?'':remCard()+acctCard(false)+backupCard())+
   '</div>';
 }
+/* ---------- Lembrete de treino (web push gratuito do próprio navegador) ----------
+   O servidor guarda só o endereço de push deste aparelho e as horas em UTC. Nada de fuso ou localização. */
+var DSEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function remOk(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function remCfg(){var r=lsAll().rem;r=r&&typeof r==='object'?r:{};return {on:!!r.on,dias:Array.isArray(r.dias)?r.dias.filter(function(d){return d>=0&&d<=6}):[1,3,5],hora:r.hora>=5&&r.hora<=23?+r.hora:18,ep:r.ep||'',off:r.off}}
+function remSlots(c){var off=new Date().getTimezoneOffset(),o={};c.dias.forEach(function(d){var m=(d*24+c.hora)*60+off;m=((m%10080)+10080)%10080;o[Math.floor(m/60)]=1});return Object.keys(o).map(Number)}
+function b64uBytes(s){var b=atob(String(s).replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((String(s).length+3)%4)),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function remCard(){
+  var c=UI.rem||(UI.rem=remCfg()),msg=UI.remMsg?'<p class="sm" role="status">'+esc(UI.remMsg)+'</p>':'';
+  var head='<b>Lembrete de treino</b><p class="sm mut">Um aviso no celular nos dias e na hora que você escolher. Se você já treinou nas últimas horas, ele não toca.</p>';
+  if(!remOk())return '<div class="card col">'+head+'<p class="sm">Este navegador não recebe avisos. No iPhone, adicione o app à tela de início e abra por lá.</p></div>';
+  if(!S.uid)return '<div class="card col">'+head+'<p class="sm">Entre no app com seu e-mail para ligar o lembrete.</p></div>';
+  if(Notification.permission==='denied')return '<div class="card col">'+head+'<p class="sm">As notificações do app estão bloqueadas neste celular. Libere nas configurações do navegador e volte aqui.</p></div>';
+  return '<div class="card col">'+head+
+  '<div class="chips" role="group" aria-label="Dias">'+DSEM.map(function(n,i){return '<button class="chip'+(c.dias.indexOf(i)>=0?' on':'')+'" data-a="remdia" data-v="'+i+'" aria-pressed="'+(c.dias.indexOf(i)>=0)+'">'+n+'</button>'}).join('')+'</div>'+
+  '<label>Horário'+sel('rem-hora',Array.from({length:19},function(_,i){return [i+5,(i+5)+':00']}),c.hora)+'</label>'+msg+
+  '<div class="row wrap"><button class="btn pri grow" data-a="remon">'+(c.on?'Salvar horários':'Ligar lembrete')+'</button>'+(c.on?'<button class="btn" data-a="remoff">Desligar</button>':'')+'</div>'+
+  (c.on?'<p class="xs mut">Ligado neste celular.</p>':'')+'</div>';
+}
+function remCall(body){var sb=sbClient();if(!sb)return Promise.reject(new Error('off'));return sb.functions.invoke('lembrete',{body:body}).then(function(r){if(r.error)throw r.error;return r.data})}
+function remOn(quiet){
+  var c=UI.rem||remCfg();if(!c.dias.length){UI.remMsg='Escolha pelo menos um dia.';render();return Promise.resolve()}
+  if(!quiet){UI.remMsg='Ligando…';render()}
+  var reg;
+  return Notification.requestPermission().then(function(p){if(p!=='granted')throw new Error('perm');return navigator.serviceWorker.ready})
+  .then(function(r){reg=r;return reg.pushManager.getSubscription()})
+  .then(function(sub){return sub||remCall({acao:'chave'}).then(function(d){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(d.k)})})})
+  .then(function(sub){return remCall({acao:'assinar',endpoint:sub.endpoint,slots:remSlots(c)}).then(function(){c.on=true;c.ep=sub.endpoint;c.off=new Date().getTimezoneOffset();lsPut('rem',c);UI.rem=c;if(!quiet){UI.remMsg='Lembrete ligado: '+c.dias.slice().sort().map(function(d){return DSEM[d]}).join(', ')+' às '+c.hora+':00.';render()}})})
+  .catch(function(e){if(quiet)return;UI.remMsg=e&&e.message==='perm'?'O celular não liberou as notificações. Toque em Permitir quando ele perguntar.':'Não consegui ligar o lembrete agora. Tente de novo em instantes.';render()});
+}
+function remOff(){
+  var c=UI.rem||remCfg(),ep=c.ep;c.on=false;c.ep='';lsPut('rem',c);UI.rem=c;UI.remMsg='Lembrete desligado.';render();
+  var p=ep?remCall({acao:'cancelar',endpoint:ep}).catch(function(){}):Promise.resolve();
+  return p.then(function(){return navigator.serviceWorker&&navigator.serviceWorker.ready}).then(function(reg){return reg&&reg.pushManager.getSubscription()}).then(function(sub){return sub&&sub.unsubscribe()}).catch(function(){});
+}
+/* ao entrar: se o fuso do celular mudou, regrava os horários em UTC sem perguntar nada */
+function remResync(){try{var c=remCfg();if(c.on&&remOk()&&Notification.permission==='granted'&&c.off!==new Date().getTimezoneOffset()){UI.rem=c;remOn(true)}}catch(e){}}
 /* ---------- Backup: exportar e importar os dados deste aparelho ---------- */
 function backupCard(){
   return '<div class="card col"><b>Backup dos seus dados</b><p class="sm mut">Tudo fica salvo neste aparelho. Exporte um arquivo para guardar ou levar para outro celular, e importe para restaurar.</p>'+
@@ -965,7 +1003,7 @@ function fmtD(t){try{return new Date(t).toLocaleDateString('pt-BR',{weekday:'sho
 function viewHist(){
   var s=S.sessions,wk=s.filter(function(x){return Date.now()-x.d<7*864e5}).length;
   var st=stats();
-  return '<div class="col"><h1>Histórico</h1><p class="mut sm">'+wk+' treino'+(wk===1?'':'s')+' nos últimos 7 dias · '+s.length+' registrados</p>'+
+  return '<div class="col"><h1>Histórico</h1>'+(UI.err?'<p class="sm" role="alert" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+evoCard()+sumCard()+'<p class="mut sm">'+wk+' treino'+(wk===1?'':'s')+' nos últimos 7 dias · '+s.length+' registrados</p>'+
   (s.length?'<div class="kpis">'+kpi('Séries na semana',st.sets||'–',st.wk?st.wk+' treino'+(st.wk>1?'s':'')+' feito'+(st.wk>1?'s':''):'nenhum treino ainda')+kpi('Duração média',st.avgDur?st.avgDur+'<small>min</small>':'–','últimos treinos')+'</div>':'')+
   (s.length?s.map(function(x){return '<div class="card"><div class="row between"><b>'+esc(x.day)+' · '+esc(x.t||'')+'</b><span class="sm mut">'+fmtD(x.d)+'</span></div><p class="sm mut" style="margin-top:4px">'+x.sets+' séries · '+Math.round(x.vol||0).toLocaleString('pt-BR')+' kg de volume</p>'+
     '<details style="margin-top:6px"><summary class="sm">Detalhes</summary><div class="sm" style="margin-top:6px">'+(x.ex||[]).map(function(e){var ku=e.u||(EXBY[e.id]?tk({ex:e.id}):''),un=ku==='s'?' s':(ku==='min'?' min':'');return '<p><b>'+esc(e.n)+'</b>: '+e.s.map(function(q){return (q.w?q.w+'kg×':'')+q.r+un}).join(' · ')+'</p>'}).join('')+'</div></details></div>'}).join(''):'<div class="card"><p class="mut">Nenhum treino registrado ainda. Conclua um treino guiado e ele aparece aqui.</p></div>')+
@@ -1269,9 +1307,12 @@ function modalHTML(){
     '<div class="card sm"><b>Carga sugerida:</b> '+(tk(it)?'sem carga (tempo)':(w==null?'peso do corpo':w+' kg'+(r.h?' em cada mão':'')))+
     (L&&L.w?'<br><span class="mut">Última vez: '+L.w+' kg'+(L.ok?' (completou todas as repetições, tente subir)':'')+'</span>':'')+
     '<br><span class="mut xs">Estimativa pelo seu peso, idade e nível. Ajuste pela sua sensação.</span></div>'+
+    (L&&L.pw!=null?'<div class="card col">'+prLine(L)+exChart(L,90)+'</div>':'')+noteHTML(r.id)+
     '<div class="grid2" style="grid-template-columns:1fr 1fr 1fr"><label>Séries<input id="ed-sets" type="number" inputmode="numeric" min="1" max="10" value="'+it.sets+'"></label><label>Reps<input id="ed-reps" value="'+esc(it.reps)+'"></label><label>Descanso (s)<input id="ed-rest" type="number" inputmode="numeric" min="15" max="300" value="'+it.rest+'"></label></div>'+
     '<div class="row wrap"><button class="btn pri grow" data-a="saveedit" data-v="'+m.i+'">Salvar</button>'+(varsFor(it,d.items).length?'<button class="btn" data-a="varmodal" data-s="0" data-v="'+m.i+'">Variações</button>':'')+'<button class="btn" data-a="swapmodal" data-v="'+m.i+'">Trocar</button><button class="btn bad" data-a="del" data-v="'+m.i+'">Remover</button></div>'+
     '<a class="sm" href="https://www.youtube.com/results?search_query='+encodeURIComponent('como fazer '+r.n+' execução correta')+'" target="_blank" rel="noopener">Ver vídeo no YouTube</a></div>';
+  }else if(m.t==='note'){h=noteModal(m);
+  }else if(m.t==='plates'){h=platesModal(m);
   }else if(m.t==='time'){h=timeModal(m);
   }else if(m.t==='food'){h=foodModal(m);
   }else if(m.t==='goals'){h=goalsModal();
@@ -1382,7 +1423,7 @@ function timeModal(m){
 function viewSession(){
   var s=UI.session;
   if(s.done){
-    return '<div class="col"><h1>Treino concluído</h1><div class="card col"><div class="row between"><span class="mut">Séries feitas</span><b class="big" style="font-size:34px">'+s.rec.sets+'</b></div><div class="row between"><span class="mut">Volume total</span><b class="big" style="font-size:34px">'+Math.round(s.rec.vol).toLocaleString('pt-BR')+' kg</b></div><div class="row between"><span class="mut">Do treino planejado</span><b class="big" style="font-size:34px">'+(s.rec.pct==null?100:s.rec.pct)+'%</b></div><div class="row between"><span class="mut">Duração</span><b class="big" style="font-size:34px">'+Math.max(1,Math.round((s.rec.end-s.t0)/60000))+' min</b></div></div>'+((s.rec.out&&s.rec.out.length)?'<p class="sm">Ficou de fora: '+esc(s.rec.out.join(', '))+'.</p>':'')+'<p class="mut sm">As cargas que você usou viram a base da sugestão do próximo treino.</p><button class="btn pri lg" data-a="endsession">Voltar ao plano</button></div>';
+    return '<div class="col"><h1>Treino concluído</h1><div class="card col"><div class="row between"><span class="mut">Séries feitas</span><b class="big" style="font-size:34px">'+s.rec.sets+'</b></div><div class="row between"><span class="mut">Volume total</span><b class="big" style="font-size:34px">'+Math.round(s.rec.vol).toLocaleString('pt-BR')+' kg</b></div><div class="row between"><span class="mut">Do treino planejado</span><b class="big" style="font-size:34px">'+(s.rec.pct==null?100:s.rec.pct)+'%</b></div><div class="row between"><span class="mut">Duração</span><b class="big" style="font-size:34px">'+Math.max(1,Math.round((s.rec.end-s.t0)/60000))+' min</b></div></div>'+(s.pr&&Object.keys(s.pr).length?'<div class="card col"><b class="prtag">Recordes de hoje</b>'+Object.keys(s.pr).map(function(k){var q=s.pr[k];return '<p class="sm">'+esc(q.n)+': <b>'+fmtKg(q.w)+' kg × '+q.r+'</b></p>'}).join('')+'</div>':'')+((s.rec.out&&s.rec.out.length)?'<p class="sm">Ficou de fora: '+esc(s.rec.out.join(', '))+'.</p>':'')+'<p class="mut sm">As cargas que você usou viram a base da sugestão do próximo treino.</p><button class="btn pri lg" data-a="endsession">Voltar ao plano</button></div>';
   }
   var it=s.items[s.e],r=rx(it),n=s.items.length,logs=s.logs[s.e]||[],no=logs.length+1,sh=shares(s);
   var w0=logs.length?logs[logs.length-1].w:nextW(r);
@@ -1394,6 +1435,8 @@ function viewSession(){
   progBlock(s)+
   '<div class="figbox">'+figSVG(r.a)+'</div>'+
   '<div><div class="row between" style="align-items:flex-start"><h2>'+esc(r.n)+'</h2><span class="tag">vale '+Math.round(sh[s.e]*100)+'%</span></div><p class="sm mut" style="margin-top:4px">'+esc(r.dica)+'</p></div>'+
+  noteHTML(r.id)+
+  (hasW?'<button class="btn sm" data-a="plates" data-bar="'+(r.bar?1:0)+'">'+(r.bar?'Anilhas e aquecimento':'Aquecimento')+'</button>':'')+
   '<div class="card col"><div class="row between"><span><span class="big">Série '+no+'</span> <span class="mut">de '+it.sets+'</span></span><span class="tag">meta '+esc(it.reps)+'</span></div>'+
   (logs.length?'<div class="row wrap">'+logs.map(function(q,i){return '<span class="tag ok">S'+(i+1)+' '+(q.w?q.w+'kg×':'')+q.r+un+'</span>'}).join('')+'</div>':'')+
   '<div class="steps">'+(hasW?'<label>Carga (kg'+(r.h?', cada mão':'')+')<div class="stepper"><button class="btn" data-a="step" data-t="sw" data-d="-2.5" aria-label="Diminuir carga">−</button><input id="sw" type="number" inputmode="decimal" step="0.5" value="'+(w0!=null?w0:0)+'"><button class="btn" data-a="step" data-t="sw" data-d="2.5" aria-label="Aumentar carga">+</button></div></label>':'<div class="mut sm" style="align-self:center">'+(kd?'Sem carga':'Peso do corpo')+'</div>')+
@@ -1401,12 +1444,12 @@ function viewSession(){
   '<button class="btn pri lg" data-a="setdone">Concluir série</button></div>'+
   ''+((!logs.length&&varsFor(it,s.items).length)?'<button class="btn lg" data-a="varmodal" data-s="1" data-v="'+s.e+'">Aparelho ocupado? Ver variações ('+varsFor(it,s.items).length+')</button>':'')+'<div class="row"><button class="btn grow" data-a="prevex"'+(prevIdx(s)<0?' disabled':'')+'>Anterior</button><button class="btn grow" data-a="skipex">Pular exercício</button></div>'+
   '</div>'+
-  (UI.rest?'<div class="rest" role="alertdialog" aria-label="Descanso"><p class="mut">Descanso</p><div class="big" id="rt">'+fmtT(Math.ceil((UI.rest.end-Date.now())/1000))+'</div><p class="sm mut">'+UI.rest.next+'</p><p class="sm">Treino em '+Math.round(pctNow(UI.session))+'%</p><div class="row"><button class="btn" data-a="restadd">+15 s</button><button class="btn pri" data-a="restskip">Pular descanso</button></div></div>':'');
+  (UI.rest?'<div class="rest" role="alertdialog" aria-label="Descanso"><p class="mut">Descanso</p><div class="big" id="rt">'+fmtT(Math.ceil((UI.rest.end-Date.now())/1000))+'</div>'+(UI.rest.pr?'<p class="prnew">Novo recorde: '+esc(UI.rest.pr)+'</p>':'')+'<p class="sm mut">'+UI.rest.next+'</p><p class="sm">Treino em '+Math.round(pctNow(UI.session))+'%</p><div class="row"><button class="btn" data-a="restadd">+15 s</button><button class="btn pri" data-a="restskip">Pular descanso</button></div></div>':'');
 }
 var restT=null,wake=null;
 function beep(){try{var C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.25)}catch(e){}try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
-function startRest(sec,next){
-  clearInterval(restT);UI.rest={end:Date.now()+sec*1000,next:next};render();
+function startRest(sec,next,pr){
+  clearInterval(restT);UI.rest={end:Date.now()+sec*1000,next:next,pr:pr||''};if(pr){try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}render();
   restT=setInterval(function(){
     if(!UI.rest){clearInterval(restT);return}
     var left=Math.ceil((UI.rest.end-Date.now())/1000),el=$('#rt');if(el)el.textContent=fmtT(left);
@@ -1425,9 +1468,106 @@ function finishEx(){
   var s=UI.session,it=s.items[s.e],r=rx(it),lg=s.logs[s.e]||[];
   if(lg.length){
     var ok=!tk(it)&&lg.length>=it.sets&&lg.every(function(q){return q.r>=repHi(it.reps)});
-    S.last[r.id]={w:lg[lg.length-1].w,ok:ok,d:Date.now()};
+    var L0=S.last[r.id]=Object.assign({},S.last[r.id]||{},{w:lg[lg.length-1].w,ok:ok,d:Date.now()});
+    if(!tk(it))logTop(L0,todayKey(),topSet(lg));
     W('last',S.last);
   }
+}
+/* ---------- Evolução e recordes por exercício (guardado junto da última carga) ---------- */
+function topSet(lg){var b=null;(lg||[]).forEach(function(q){var w=+q.w||0,r=+q.r||0;if(w>0&&r>0&&(!b||w>b.w||(w===b.w&&r>b.r)))b={w:w,r:r}});return b}
+function beats(t,L){return !!(t&&L&&L.pw!=null&&(t.w>L.pw||(t.w===L.pw&&t.r>(L.pr||0))))}
+function logTop(L,day,t){
+  if(!t)return;var h=Array.isArray(L.h)?L.h:(L.h=[]),i;
+  for(i=0;i<h.length;i++){if(h[i][0]===day){if(t.w>h[i][1]||(t.w===h[i][1]&&t.r>h[i][2]))h[i]=[day,t.w,t.r];break}}
+  if(i===h.length)h.push([day,t.w,t.r]);
+  h.sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0});if(h.length>40)h.splice(0,h.length-40);
+  if(L.pw==null||t.w>L.pw||(t.w===L.pw&&t.r>(L.pr||0))){L.pw=t.w;L.pr=t.r;L.pd=day}
+}
+/* monta a evolução a partir do histórico que já existe, uma vez por perfil */
+function ensureHist(){
+  if(!S.last||S.last._hv)return false;
+  var ss=(S.sessions||[]).slice().sort(function(a,b){return a.d-b.d});
+  ss.forEach(function(x){var day=dkey8(x.d);(x.ex||[]).forEach(function(e){if(!e||!e.id||e.u)return;var t=topSet(e.s);if(!t)return;var L=S.last[e.id]=S.last[e.id]||{};logTop(L,day,t)})});
+  S.last._hv=1;return true;
+}
+function dkey8(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function exName(id){var e=EXBY[id];if(e)return e.n;var f=null;(S.sessions||[]).some(function(x){return (x.ex||[]).some(function(y){if(y.id===id){f=y.n;return true}})});return f||String(id).replace(/^c:/,'')}
+function histIds(){return Object.keys(S.last||{}).filter(function(k){var L=S.last[k];return k.charAt(0)!=='_'&&L&&Array.isArray(L.h)&&L.h.length}).sort(function(a,b){var x=S.last[a].h,y=S.last[b].h;return x[x.length-1][0]<y[y.length-1][0]?1:-1})}
+function exChart(L,H){
+  var a=(L&&L.h)||[];if(a.length<2)return '';H=H||120;
+  var W_=320,ws=a.map(function(x){return x[1]}),mn=Math.min.apply(null,ws),mx=Math.max.apply(null,ws);if(mx-mn<2.5){mx+=1.25;mn-=1.25}
+  var pts=a.map(function(x,i){return [10+i*(W_-20)/(a.length-1),H-14-(x[1]-mn)/(mx-mn)*(H-28)]});
+  return '<svg class="exch" viewBox="0 0 '+W_+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="Evolução da carga" preserveAspectRatio="none">'+
+  '<polyline points="'+pts.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ')+'" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+  pts.map(function(q,i){var pr=a[i][1]===L.pw&&a[i][0]===L.pd;return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(pr?5.5:3.5)+'" fill="'+(pr?'var(--hi)':'var(--ac)')+'"/>'}).join('')+'</svg>'+
+  '<div class="row between xs mut"><span>'+fmtDK(a[0][0])+' · '+fmtKg(a[0][1])+' kg</span><span>'+fmtDK(a[a.length-1][0])+' · '+fmtKg(a[a.length-1][1])+' kg</span></div>';
+}
+function prLine(L){return L&&L.pw!=null?'<p class="sm"><b class="prtag">Recorde</b> '+fmtKg(L.pw)+' kg × '+L.pr+' <span class="mut xs">em '+fmtDK(L.pd)+'</span></p>':''}
+function evoCard(){
+  var ids=histIds();
+  if(!ids.length)return '<div class="card col"><b>Evolução por exercício</b><p class="sm mut">Conclua séries com carga e o gráfico de cada exercício aparece aqui, com o seu recorde.</p></div>';
+  var id=ids.indexOf(UI.hx)>=0?UI.hx:ids[0],L=S.last[id],a=L.h,d=a.length>1?a[a.length-1][1]-a[0][1]:0;
+  return '<div class="card col"><b>Evolução por exercício</b>'+
+  '<select id="hx-sel" aria-label="Exercício">'+ids.map(function(k){return '<option value="'+esc(k)+'"'+(k===id?' selected':'')+'>'+esc(exName(k))+'</option>'}).join('')+'</select>'+
+  prLine(L)+(a.length>1?exChart(L)+'<p class="xs mut">'+a.length+' treinos registrados · '+(d>=0?'+':'−')+fmtKg(Math.abs(d))+' kg desde o primeiro</p>':'<p class="sm mut">Faça este exercício mais uma vez para ver o gráfico.</p>')+'</div>';
+}
+/* ---------- Notas por exercício ---------- */
+function noteOf(id){var L=S.last[id];return L&&L.nt?String(L.nt):''}
+function noteHTML(id){var n=noteOf(id);return '<div class="note row between"><span class="sm grow">'+(n?'<b>Sua nota:</b> '+esc(n):'<span class="mut">Sem nota. Anote banco, assento ou pegada.</span>')+'</span><button class="btn sm" data-a="note" data-id="'+esc(id)+'">'+(n?'Editar':'Anotar')+'</button></div>'}
+function noteModal(m){var n=noteOf(m.id);return '<div class="col"><div class="row between"><h2>Nota</h2><button class="btn sm" data-a="close">Fechar</button></div><p class="sm mut">'+esc(exName(m.id))+'. A nota aparece toda vez que você fizer este exercício.</p><textarea id="note-in" maxlength="140" rows="3" placeholder="Ex.: banco no furo 4, pegada fechada">'+esc(n)+'</textarea><div class="row"><button class="btn pri grow" data-a="notesave" data-id="'+esc(m.id)+'">Salvar</button>'+(n?'<button class="btn bad" data-a="notedel" data-id="'+esc(m.id)+'">Apagar</button>':'')+'</div></div>'}
+/* ---------- Anilhas e aquecimento ---------- */
+var PLATES=[25,20,15,10,5,2.5,1.25];
+function r25(v){return Math.round(v/2.5)*2.5}
+function platesFor(total,bar){var side=(total-bar)/2,out=[];if(side<0)return null;PLATES.forEach(function(p){while(side>=p-1e-9){out.push(p);side=Math.round((side-p)*100)/100}});return {p:out,rest:side}}
+function plateTxt(total,bar){var f=platesFor(total,bar);if(!f)return 'menos que a barra';if(!f.p.length)return 'só a barra';var c={};f.p.forEach(function(x){c[x]=(c[x]||0)+1});return Object.keys(c).sort(function(a,b){return b-a}).map(function(k){return (c[k]>1?c[k]+'× ':'')+(+k).toLocaleString('pt-BR',{maximumFractionDigits:2})}).join(' + ')+' kg'+(f.rest>0.01?' (faltam '+(f.rest*2).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg)':'')}
+function warmup(w,bar,isBar){var lo=isBar?bar:0,out=[];if(isBar)out.push({w:bar,r:10,t:'Só a barra'});[[.4,8],[.6,5],[.8,3]].forEach(function(q){var x=r25(w*q[0]);if(x>lo&&x<w&&(!out.length||x>out[out.length-1].w))out.push({w:x,r:q[1],t:Math.round(q[0]*100)+'%'})});return out}
+function platesModal(m){
+  var bar=+(lsAll().bar||20),w=m.w,isBar=!!m.bar,wu=warmup(w,bar,isBar);
+  return '<div class="col"><div class="row between"><h2>'+(isBar?'Anilhas e aquecimento':'Aquecimento')+'</h2><button class="btn sm" data-a="close">Fechar</button></div>'+
+  '<div class="row between"><span class="sm mut">Carga da série</span><div class="stepper"><button class="btn" data-a="plw" data-d="-2.5" aria-label="Diminuir">−</button><b class="big" style="min-width:88px;text-align:center">'+(+w).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg</b><button class="btn" data-a="plw" data-d="2.5" aria-label="Aumentar">+</button></div></div>'+
+  (isBar?'<div class="row wrap"><span class="sm mut">Barra</span>'+[20,15,10].map(function(b){return '<button class="chip'+(b===bar?' on':'')+'" data-a="plbar" data-v="'+b+'">'+b+' kg</button>'}).join('')+'</div>'+
+   '<div class="card"><p class="sm mut">Em cada lado da barra</p><p class="big" style="font-size:24px">'+esc(plateTxt(w,bar))+'</p></div>':'')+
+  (wu.length?'<div class="card col"><b>Séries de aquecimento</b>'+wu.map(function(q){return '<div class="row between sm"><span>'+esc(q.t)+'</span><span><b>'+fmtKg(q.w)+' kg × '+q.r+'</b>'+(isBar&&q.w>bar?' <span class="mut xs">'+esc(plateTxt(q.w,bar))+' por lado</span>':'')+'</span></div>'}).join('')+'<p class="xs mut">Descanse uns 60 s entre elas. Não contam como séries do treino.</p></div>':'<p class="sm mut">Carga leve: não precisa de aquecimento separado.</p>')+'</div>';
+}
+/* ---------- Resumo do mês em imagem (feita no celular) ---------- */
+var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function monthStats(y,mo){
+  var ss=(S.sessions||[]).filter(function(x){var d=new Date(x.d);return d.getFullYear()===y&&d.getMonth()===mo});
+  var days={},vol=0,sets=0,dur=0;ss.forEach(function(x){days[dkey8(x.d)]=1;vol+=+x.vol||0;sets+=+x.sets||0;dur+=+x.dur||0});
+  var pfx=y+'-'+('0'+(mo+1)).slice(-2),prs=[];
+  histIds().forEach(function(k){var h=S.last[k].h,best=null,gain=null;h.forEach(function(q){if(best&&(q[1]>best[1]||(q[1]===best[1]&&q[2]>best[2]))&&q[0].indexOf(pfx)===0)gain=q;if(!best||q[1]>best[1]||(q[1]===best[1]&&q[2]>best[2]))best=q});if(gain)prs.push({n:exName(k),w:gain[1],r:gain[2]})});
+  prs.sort(function(a,b){return b.w-a.w});
+  return {n:ss.length,days:Object.keys(days).length,vol:vol,sets:sets,min:Math.round(dur/60000),prs:prs};
+}
+function sumCard(){
+  var now=new Date(),off=UI.sm||0,d=new Date(now.getFullYear(),now.getMonth()-off,1),st=monthStats(d.getFullYear(),d.getMonth());
+  return '<div class="card col"><div class="row between"><b>Resumo de '+MESES[d.getMonth()]+'</b><div class="row" style="gap:6px"><button class="chip sm'+(off===0?' on':'')+'" data-a="smon" data-v="0">Este mês</button><button class="chip sm'+(off===1?' on':'')+'" data-a="smon" data-v="1">Mês passado</button></div></div>'+
+  (st.n?'<p class="sm">'+st.n+' treino'+(st.n>1?'s':'')+' · '+st.sets+' séries · '+Math.round(st.vol).toLocaleString('pt-BR')+' kg levantados'+(st.prs.length?' · '+st.prs.length+' recorde'+(st.prs.length>1?'s':''):'')+'</p><button class="btn" data-a="sumimg">Gerar imagem para compartilhar</button>'+(UI.sumUrl?'<img class="sumimg" src="'+UI.sumUrl+'" alt="Resumo do mês"><div class="row wrap"><button class="btn pri grow" data-a="sumshare">Compartilhar</button><a class="btn" href="'+UI.sumUrl+'" download="meu-treino-'+(d.getMonth()+1)+'-'+d.getFullYear()+'.png">Baixar</a></div><p class="xs mut">A imagem é feita aqui no celular e não vai para nenhum servidor.</p>':''):'<p class="sm mut">Nenhum treino registrado neste mês.</p>')+'</div>';
+}
+function sumDraw(){
+  var now=new Date(),off=UI.sm||0,d=new Date(now.getFullYear(),now.getMonth()-off,1),st=monthStats(d.getFullYear(),d.getMonth());
+  var c=document.createElement('canvas');c.width=1080;c.height=1350;var g=c.getContext&&c.getContext('2d');if(!g)return null;
+  var cs=getComputedStyle(document.documentElement),cv=function(n,f){return (cs.getPropertyValue(n)||'').trim()||f};
+  var bg='#141517',fg='#f2f1ec',mut='#a09f98',ac=cv('--ac','#e63a2e'),hi='#f2c230',card='#1d1e21',fd="'Barlow Condensed', 'Arial Narrow', sans-serif",fb="'Barlow', sans-serif";
+  g.fillStyle=bg;g.fillRect(0,0,1080,1350);g.fillStyle=ac;g.fillRect(0,0,1080,14);
+  g.fillStyle=mut;g.font='500 40px '+fb;g.fillText('Meu Treino',72,120);
+  g.fillStyle=fg;var ts=96,tt='Resumo de '+MESES[d.getMonth()];do{g.font='700 '+ts+'px '+fd;ts-=4}while(ts>48&&g.measureText(tt).width>936);g.fillText(tt,72,230);
+  g.fillStyle=mut;g.font='500 40px '+fb;g.fillText(String(d.getFullYear())+((S.profile&&S.profile.nome)?' · '+String(S.profile.nome).slice(0,24):''),72,290);
+  var box=[['Treinos',String(st.n)],['Horas',(Math.round(st.min/6)/10).toLocaleString('pt-BR')],['Séries',String(st.sets)],['Kg levantados',Math.round(st.vol).toLocaleString('pt-BR')]];
+  box.forEach(function(b,i){var x=72+(i%2)*480,y=360+Math.floor(i/2)*250;g.fillStyle=card;g.fillRect(x,y,456,220);g.fillStyle=mut;g.font='500 36px '+fb;g.fillText(b[0],x+32,y+64);g.fillStyle=fg;g.font='700 110px '+fd;g.fillText(b[1],x+32,y+180)});
+  var y=920;g.fillStyle=hi;g.font='700 56px '+fd;g.fillText(st.prs.length?('Recordes do mês: '+st.prs.length):'Constância é o que conta',72,y);
+  g.font='500 38px '+fb;g.fillStyle=fg;st.prs.slice(0,4).forEach(function(q,i){var t=q.n+': '+fmtKg(q.w)+' kg × '+q.r;while(t.length>8&&g.measureText(t).width>936)t=t.slice(0,-2)+'…';g.fillText(t,72,y+70+i*62)});
+  if(!st.prs.length){g.fillStyle=mut;g.fillText(st.days+' dia'+(st.days===1?'':'s')+' de treino no mês.',72,y+70)}
+  g.fillStyle=mut;g.font='500 30px '+fb;g.fillText('jorge-borba-dataeng.github.io/meu-treino',72,1290);
+  try{return c.toDataURL('image/png')}catch(e){return null}
+}
+function sumShare(){
+  var u=UI.sumUrl;if(!u)return;
+  try{var bin=atob(u.split(',')[1]),arr=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    var f=new File([arr],'meu-treino-resumo.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Meu Treino'}).catch(function(){});return}
+  }catch(e){}
+  UI.err='Este celular não compartilha imagens direto. Use o botão Baixar.';render();
 }
 function finishSession(){
   var s=UI.session,ex=[],sets=0,vol=0;
@@ -1516,7 +1656,9 @@ function render(){
 }
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='food-photo'&&e.target.files&&e.target.files[0]){estimate('',e.target.files[0]);return}
   if(e.target&&e.target.id==='gym-ref'){if(e.target.value==='gps'){if(gpsHome())return;useGps();return}lsPut('ref',+e.target.value);UI.gym=0;render()}
-  if(e.target&&e.target.id==='imp-file'&&e.target.files&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}});
+  if(e.target&&e.target.id==='imp-file'&&e.target.files&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}
+  if(e.target&&e.target.id==='hx-sel'){UI.hx=e.target.value;render()}
+  if(e.target&&e.target.id==='rem-hora'){(UI.rem||(UI.rem=remCfg())).hora=+e.target.value;UI.remMsg=''}});
 document.addEventListener('input',function(e){var id=e.target&&e.target.id;
   if(id==='chat-in')UI.chat.text=e.target.value;
   else if(id==='food-q'){UI.fq=e.target.value;UI.fsel=null;var fl=$('#food-list');if(fl)fl.innerHTML=foodListHTML(UI.fq)}
@@ -1613,14 +1755,27 @@ document.addEventListener('click',function(ev){
     var s=UI.session,it2=s.items[s.e],lg=(s.logs[s.e]=s.logs[s.e]||[]);
     var w=$('#sw')?num('sw',0):0,r=Math.round(num('sr',0));
     if(r<=0){return}
+    var Lb=S.last[rx(it2).id],prTxt='';
+    if(!tk(it2)&&w>0&&beats({w:w,r:r},Lb)&&!(s.pr&&s.pr[s.e]&&(s.pr[s.e].w>w||(s.pr[s.e].w===w&&s.pr[s.e].r>=r)))){s.pr=s.pr||{};s.pr[s.e]={w:w,r:r,n:rx(it2).n};prTxt=fmtKg(w)+' kg × '+r}
     lg.push({w:w,r:r});
     if(lg.length>=it2.sets){
       finishEx();
       var ni=nextIdx(s);
-      if(ni>=0){s.e=ni;startRest(it2.rest,'Próximo: '+rx(s.items[s.e]).n)}else finishSession();
-    }else startRest(it2.rest,'Próxima: série '+(lg.length+1)+' de '+it2.sets);
+      if(ni>=0){s.e=ni;startRest(it2.rest,'Próximo: '+rx(s.items[s.e]).n,prTxt)}else finishSession();
+    }else startRest(it2.rest,'Próxima: série '+(lg.length+1)+' de '+it2.sets,prTxt);
   }
   else if(a==='restskip')endRest(false);
+  else if(a==='remdia'){var rc2=UI.rem||(UI.rem=remCfg()),di=+v,ix=rc2.dias.indexOf(di);if(ix>=0)rc2.dias.splice(ix,1);else rc2.dias.push(di);UI.remMsg='';render()}
+  else if(a==='remon'){remOn(false)}
+  else if(a==='remoff'){remOff()}
+  else if(a==='note'){UI.modal={t:'note',id:D.id,back:UI.modal};render();var ni2=$('#note-in');if(ni2)ni2.focus()}
+  else if(a==='notesave'||a==='notedel'){var nid2=D.id,nt=a==='notedel'?'':String(($('#note-in')||{}).value||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,140);var L2=S.last[nid2]=Object.assign({},S.last[nid2]||{});if(nt)L2.nt=nt;else delete L2.nt;W('last',S.last);UI.modal=(UI.modal&&UI.modal.back)||null;render()}
+  else if(a==='plates'){var pw=$('#sw')?num('sw',0):0;UI.modal={t:'plates',w:Math.max(0,pw),bar:D.bar==='1'};render()}
+  else if(a==='plw'){if(UI.modal&&UI.modal.t==='plates'){UI.modal.w=Math.max(0,Math.round((UI.modal.w+parseFloat(D.d))*10)/10);render()}}
+  else if(a==='plbar'){lsPut('bar',+v);render()}
+  else if(a==='smon'){UI.sm=+v;UI.sumUrl=null;render()}
+  else if(a==='sumimg'){var fnt=document.fonts&&document.fonts.load?Promise.all([document.fonts.load("700 96px 'Barlow Condensed'"),document.fonts.load("500 40px 'Barlow'")]).catch(function(){}):Promise.resolve();fnt.then(function(){UI.sumUrl=sumDraw();if(!UI.sumUrl)UI.err='Não consegui gerar a imagem neste celular.';render()})}
+  else if(a==='sumshare'){sumShare()}
   else if(a==='restadd'){if(UI.rest)UI.rest.end+=15000}
   else if(a==='skipex'){finishEx();nextAfter();if(UI.session&&!UI.session.done)render()}
   else if(a==='prevex'){var pi2=prevIdx(UI.session);if(pi2>=0){UI.session.e=pi2;render()}}
@@ -1657,7 +1812,7 @@ document.addEventListener('click',function(ev){
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(mm).then(dn).catch(function(){UI.err='Não consegui copiar. Toque e segure o texto para copiar.';render()});else{UI.err='Toque e segure o texto para copiar.';render()}}
   else if(a==='resend'){sendCode(true)}
   else if(a==='acctback'){UI.acct={step:'email',email:UI.acct?UI.acct.email:'',code:'',msg:''};render()}
-  else if(a==='logout'){var sbo=sbClient();stopCloud();UI.acct={step:'email',email:'',code:'',msg:''};if(sbo)sbo.auth.signOut().catch(function(){});render()}
+  else if(a==='logout'){var sbo=sbClient(),rc=remCfg();if(rc.on&&rc.ep&&sbo){sbo.functions.invoke('lembrete',{body:{acao:'cancelar',endpoint:rc.ep}}).catch(function(){});rc.on=false;rc.ep='';lsPut('rem',rc);UI.rem=null}stopCloud();UI.acct={step:'email',email:'',code:'',msg:''};if(sbo)sbo.auth.signOut().catch(function(){});render()}
   else if(a==='synccloud'){if(S.cloud)attach(S.cloud)}
   else if(a==='syncup'){if(S.cloud)upload(S.cloud)}
   else if(a==='syncretry'){if(S.uid){var ru={id:S.uid,email:S.user?S.user.email:''};stopCloud();startCloud(ru)}}
@@ -1677,7 +1832,7 @@ function subscribe(){
     if(!UI.session&&!UI.rest&&!UI.modal)render();
   },er));
   unsubs.push(C.doc('nut_'+pid).onSnapshot(function(sn){if(!ok())return;if(sn.exists){S.nut=normNut(sn.data());lsPut('nut:'+pid,sn.data())}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='dieta'||UI.tab==='inicio'))render()},er));
-  unsubs.push(C.doc('last_'+pid).onSnapshot(function(sn){if(!ok())return;if(sn.exists){S.last=sn.data()||{};lsPut('last:'+pid,S.last)}},er));
+  unsubs.push(C.doc('last_'+pid).onSnapshot(function(sn){if(!ok())return;if(sn.exists){S.last=sn.data()||{};lsPut('last:'+pid,S.last);if(ensureHist())W('last',S.last)}},er));
   unsubs.push(C.doc('hist_'+pid).collection('items').orderBy('d','desc').limit(30).onSnapshot(function(q){
     if(!ok())return;
     S.sesIds=q.docs.map(function(d){return d.id});
@@ -1755,7 +1910,7 @@ function uploadLocal(c){
 function attach(c){
   if(S.cloud!==c)return;
   lsPut('syncedUid',c.uid);
-  S.C=c;UI.sync='on';
+  S.C=c;UI.sync='on';remResync();
   if(unsubMeta){try{unsubMeta()}catch(e){}}
   unsubMeta=c.doc('meta').onSnapshot(function(sn){
     if(S.cloud!==c||!sn.exists)return;

@@ -7,8 +7,11 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 ## O que o app faz
 
 - **Entrar sem senha:** a pessoa digita o e-mail, passa pelo CAPTCHA e recebe um código de 6 dígitos. No primeiro acesso preenche nome, idade, peso, altura, objetivo e onde treina.
-- **Treino:** plano por dias (A, B, C...), montado no app ou pela IA da pessoa. Catálogo com 126 exercícios, incluindo cardio, cada um com o bonequinho mostrando o movimento. Durante o treino registra séries, cargas e descanso.
+- **Treino:** plano por dias (A, B, C...), montado no app ou pela IA da pessoa. Catálogo com 126 exercícios, incluindo cardio, cada um com o bonequinho mostrando o movimento. Durante o treino registra séries, cargas e descanso, guarda uma nota por exercício (banco, assento, pegada) e tem calculadora de anilhas por lado com séries de aquecimento.
 - **Histórico:** sessões feitas, volume da semana, sequência de semanas, maior carga e músculos trabalhados. O banco guarda os 3 últimos planos montados.
+- **Evolução e recordes:** gráfico da carga de cada exercício e aviso de "Novo recorde" na hora da série.
+- **Resumo do mês:** imagem com treinos, horas, séries, quilos e recordes do mês, feita no próprio celular para compartilhar.
+- **Lembrete de treino:** aviso no celular nos dias e hora escolhidos (web push do navegador, gratuito). Não toca se a pessoa já treinou nas últimas 14 horas.
 - **Dieta:** plano de refeições automático pelo perfil, ou montado pela IA. Controle de água com o valor do toque ajustável (0 a 2000 ml) e campo para um valor personalizado.
 - **Academias perto de você:** mapa de verdade com a localização do celular, lista da mais perto para a mais longe e horário de funcionamento quando o mapa aberto tem essa informação ("Aberta agora · fecha às 22:00"). Mostra quais aceitam Wellhub quando há confirmação.
 - **Conectar a sua IA:** cada pessoa liga o próprio assistente (Claude, ChatGPT, Perplexity, Le Chat ou Muse) ao app por um conector MCP. A aba IA tem o passo a passo de cada um.
@@ -19,6 +22,7 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 
 - **Localização:** fica só no aparelho da pessoa, para ela ver o mapa. Não é gravada no banco, nem em log, nem no backup. Para buscar academias, o app manda só a região arredondada (cerca de 1 km) para a função `academias`, que repassa a consulta ao OpenStreetMap e devolve a lista sem guardar nada.
 - **Dados de cada pessoa:** treinos, dieta, peso e histórico ficam na conta dela. O RLS do banco garante que cada conta só lê e grava as próprias linhas.
+- **Lembrete:** o banco guarda só o endereço de push do aparelho e as horas de aviso já convertidas para UTC. Nenhum fuso, localização ou texto vai junto, e o aviso chega vazio; quem escreve a frase é o próprio app. A chave privada VAPID é gerada e fica só no banco, numa tabela sem acesso pelo app.
 - **IA conectada:** o assistente só entra depois que a pessoa faz login e toca em Permitir na página do app. Ele usa o token da própria pessoa, então também só vê os dados dela.
 
 ## Como funciona
@@ -55,6 +59,7 @@ vendor/leaflet/                           Leaflet 1.9.4 (BSD-2), o mapa
 supabase/migrations/                      banco
 supabase/functions/mcp/                   servidor MCP
 supabase/functions/academias/             busca de academias
+supabase/functions/lembrete/              lembrete de treino (web push)
 supabase/functions/_shared/               catálogo de exercícios usado pelo MCP
 docs/                                     desenho das fases 2 e 3
 .github/workflows/pages.yml               publica no GitHub Pages a cada push na main
@@ -72,7 +77,7 @@ Depois abra http://localhost:8080. O service worker funciona em localhost e em H
 
 - Cada push na `main` publica o app pelo GitHub Actions.
 - A cada publicação, troque `VERSION` no `sw.js` para os celulares receberem a versão nova.
-- Migrações e funções do Supabase são aplicadas à parte (`supabase db push` e `supabase functions deploy`). As funções `mcp` e `academias` rodam com `verify_jwt = false` porque conferem o login elas mesmas.
+- Migrações e funções do Supabase são aplicadas à parte (`supabase db push` e `supabase functions deploy`). As funções `mcp`, `academias` e `lembrete` rodam com `verify_jwt = false` porque conferem o login elas mesmas.
 
 ## Segurança com o repositório público
 

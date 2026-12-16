@@ -235,3 +235,14 @@ i.lg.me{background:#2563eb;border-color:#fff}
 .dcard{gap:8px}.dfull summary{min-height:36px;display:flex;align-items:center}.dfull[open] summary{margin-bottom:4px}
 .ditem{gap:10px;padding:2px 0}.dhint{margin:0;line-height:1.4}
 .dsug{gap:6px}.dsug .kl{margin-top:6px}
+
+/* Evolução, recordes, notas, anilhas e resumo do mês */
+.exch{display:block;margin:6px 0 2px}
+.prtag{color:var(--hi)}
+.prnew{font-family:var(--fd);font-size:22px;font-weight:700;color:var(--hi);margin:4px 0}
+.note{gap:10px;align-items:center;background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+.note .grow{min-width:0;overflow-wrap:anywhere}
+#note-in{width:100%;resize:vertical;min-height:72px;font:inherit;color:var(--fg);background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:10px}
+#hx-sel{width:100%}
+.sumimg{display:block;width:100%;max-width:360px;margin:8px auto;border-radius:12px;border:1px solid var(--bd)}
+.stepper{display:flex;align-items:center;gap:6px}

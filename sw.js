@@ -1,6 +1,6 @@
 /* Service worker do Meu Treino: guarda o app para abrir sem internet.
    Troque VERSION a cada publicação; o app avisa que há versão nova. */
-const VERSION = 'mt-2026-12-15-24';
+const VERSION = 'mt-2026-12-16-25';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'vendor/supabase.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'js/cloud.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',
@@ -50,4 +50,25 @@ self.addEventListener('fetch', (e) => {
 
   // Arquivos do app: cache primeiro (a versão muda junto com VERSION).
   e.respondWith(caches.match(req).then((r) => r || fetch(req)));
+});
+
+// Lembrete de treino: o aviso chega sem conteúdo nenhum (nada pessoal passa pelo servidor de push).
+self.addEventListener('push', (e) => {
+  e.waitUntil(self.registration.showNotification('Meu Treino', {
+    body: 'Hoje é dia de treino. Bora?',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/favicon-32.png',
+    tag: 'lembrete',
+    lang: 'pt-BR',
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
+      for (const c of lista) if (new URL(c.url).origin === self.location.origin && 'focus' in c) return c.focus();
+      return self.clients.openWindow('./');
+    })
+  );
 });
