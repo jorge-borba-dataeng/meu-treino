@@ -703,9 +703,66 @@ function gen(p){
 
 /* ---------- Telas ---------- */
 function nav(){
-  var IC={inicio:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',dieta:'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 1.5-3 3-3M15 7c0-2-1.5-3-3-3"/>',treino:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',claude:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',perfil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
-  var T=[['inicio','Início'],['treino','Treino'],['dieta','Dieta'],['claude',S.sample?'Claude':'IA'],['hist','Histórico'],['perfil','Perfil']];
-  return '<nav class="nav" aria-label="Seções">'+T.map(function(t){return '<button class="tab'+(UI.tab===t[0]?' on':'')+'" data-a="tab" data-v="'+t[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[t[0]]+'</svg>'+t[1]+'</button>'}).join('')+'</nav>';
+  var IC={inicio:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',dieta:'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 1.5-3 3-3M15 7c0-2-1.5-3-3-3"/>',treino:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',hist:'<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>'};
+  var cur=UI.tab==='perfil'||UI.tab==='claude'?(UI.back&&UI.back[0])||'':UI.tab;
+  function b(k,l){return '<button class="tab'+(cur===k?' on':'')+'" data-a="tab" data-v="'+k+'"'+(cur===k?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>'+l+'</button>'}
+  return '<nav class="nav" aria-label="Seções">'+b('inicio','Início')+b('treino','Treino')+
+    '<button class="tab plus" data-a="plus" aria-label="Registrar treino, refeição, água ou peso"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>'+
+    b('dieta','Dieta')+b('hist','Progresso')+'</nav>';
+}
+/* barra do topo: marca e avatar (leva ao perfil); no perfil e na tela da IA, botão de voltar */
+function topBar(back){
+  if(back)return '<div class="topbar"><button class="btn sm backb" data-a="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button></div>';
+  var p=S.profile||{},ini=String(p.nome||'').trim().charAt(0).toUpperCase();
+  return '<div class="topbar"><span class="brand"><span class="brandmk" aria-hidden="true">MT</span>Meu Treino</span>'+
+    '<button class="avatar" data-a="tab" data-v="perfil" aria-label="Seu perfil e configurações">'+(ini?esc(ini):'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>')+'</button></div>';
+}
+function themeCard(){
+  var t=window.MTTheme?MTTheme.get():'auto';
+  return '<div class="card col"><b>Aparência</b><div class="segbar" role="radiogroup" aria-label="Tema do app">'+
+    [['light','Claro'],['dark','Escuro'],['auto','Automático']].map(function(o){return '<button class="sgb'+(t===o[0]?' on':'')+'" role="radio" aria-checked="'+(t===o[0])+'" data-a="theme" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+
+    '</div><p class="xs mut">No automático, o app segue o tema do celular. A escolha fica só neste aparelho.</p></div>';
+}
+function aiNames(){return S.sample?[]:AIS.filter(aiConn).map(function(a){return a[0]})}
+function joinE(L){return L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L[L.length-1]}
+function aiCard(noload){
+  if(!noload)setTimeout(grantsLoad,0);
+  var con=aiNames();
+  return '<button class="card aicard" id="aicard" data-a="tab" data-v="claude"><span class="fiti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>'+
+    '<span class="grow"><b>'+(S.sample?'Falar com o Claude':'IA conectada')+'</b><span class="sm '+(con.length?'aic':'mut')+'">'+(con.length?OKC+esc(joinE(con)):S.sample?'Peça ajustes de treino e dieta':'Nenhuma ainda. Toque para conectar a sua IA.')+'</span></span><span class="chev" aria-hidden="true">›</span></button>';
+}
+var AI_URL={'Claude':'https://claude.ai/new','ChatGPT':'https://chatgpt.com/','Perplexity':'https://www.perplexity.ai/','Le Chat (Mistral)':'https://chat.mistral.ai/chat'};
+function aiReq(){
+  var d=S.plan&&planDay(),it=d&&d.items[0];
+  if(!it)return 'No Meu Treino, monte um treino novo para mim pelo meu perfil.';
+  var r=rx(it);return 'No Meu Treino, troque o exercício "'+r.n+'" do Treino '+d.name+' por outro que trabalhe o mesmo músculo.';
+}
+function aiAdjModal(){
+  setTimeout(grantsLoad,0);
+  var con=aiNames(),wait=S.cloud&&!UI.grAt&&online()&&!S.sample,lk=con.filter(function(n){return AI_URL[n]})[0];
+  var h='<div class="col"><div class="row between"><h2>Ajustar com a sua IA</h2><button class="btn sm" data-a="close">Fechar</button></div>';
+  if(con.length){
+    h+='<div class="card col"><p class="sm aion">'+OKC+'<span>Conectado: '+esc(joinE(con))+'</span></p><p class="sm">Peça na conversa com a sua IA, do jeito que quiser. O treino novo aparece aqui sozinho.</p></div>'+
+    '<p class="kl">Exemplo de pedido</p><div class="mcpurl reqbox">'+esc(aiReq())+'</div>'+
+    '<div class="row wrap"><button class="btn pri" data-a="copyreq">'+(UI.reqCopied?'Pedido copiado':'Copiar pedido')+'</button>'+(lk?'<a class="btn" href="'+AI_URL[lk]+'" target="_blank" rel="noopener noreferrer">Abrir o '+esc(lk.replace(/ \(.*\)$/,''))+'</a>':'')+'</div>';
+  }else if(wait){
+    h+='<p class="sm mut">Conferindo se você já conectou alguma IA…</p>';
+  }else{
+    h+='<div class="card col"><p class="sm">Para pedir ajustes conversando, ligue o Meu Treino à IA que você usa (Claude, ChatGPT e outras). Leva poucos minutos.</p>'+
+    '<button class="btn pri" data-a="tab" data-v="claude">Conectar a sua IA</button></div>';
+  }
+  h+='<p class="xs mut">Sem IA também dá: toque num exercício para ver as variações e trocar, ou use “+ Adicionar exercício”.</p>'+(UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+'</div>';
+  return h;
+}
+function plusModal(){
+  var ni=S.plan?nextDayIdx():-1,nd=ni>=0?S.plan.days[ni]:null,cm=copoMl(),dm=defMeal(),mn=(MEALS.filter(function(x){return x[0]===dm})[0]||['',''])[1],m=UI.modal;
+  function tile(a,v,ic,t,sub){return '<button class="ptile" data-a="'+a+'" data-v="'+esc(String(v))+'"><span class="pic"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><span class="grow"><b>'+t+'</b><span class="sm mut">'+sub+'</span></span></button>'}
+  return '<div class="col"><div class="row between"><h2>Registrar</h2><button class="btn sm" data-a="close">Fechar</button></div><div class="col" style="gap:10px">'+
+    (nd?tile('startday',ni,'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>','Começar treino','Treino '+esc(nd.name)+' · '+esc(nd.title)):'')+
+    tile('fadd',dm,'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 1.5-3 3-3M15 7c0-2-1.5-3-3-3"/>','Registrar refeição',esc(mn))+
+    (cm>0?tile('water',cm,'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','+ '+cm+' ml de água','Soma no dia de hoje'):'')+
+    '</div><div class="card col"><b>Registrar peso</b><div class="row"><label class="grow">Peso de hoje (kg)<input id="wt-plus" type="number" inputmode="decimal" min="30" max="250" step="0.1" value="'+esc(S.profile&&S.profile.peso||'')+'"></label><button class="btn pri" style="align-self:flex-end" data-a="wtplus">Salvar</button></div></div>'+
+    (m.msg?'<p class="sm okt" role="status">'+esc(m.msg)+'</p>':'')+(m.err?'<p class="sm" role="alert" style="color:var(--warn)">'+esc(m.err)+'</p>':'')+'</div>';
 }
 function sel(id,opts,val){return '<select id="'+id+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(o[0])===String(val)?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'}
 function wtCard(p){
@@ -786,11 +843,13 @@ function viewProfile(){
   if(UI.pf)p=Object.assign({},p,UI.pf);
   var first=!S.profile;
   var imc=p.peso&&p.alt?(p.peso/Math.pow(p.alt/100,2)).toFixed(1):'';
-  return '<div class="col">'+
-  (first&&S.cloud?'<div><h1>Seus dados</h1><p class="mut sm" style="margin-top:6px">Só neste primeiro acesso. Com eles o app monta seu treino, a carga inicial e a sua dieta.</p></div>':
+  var wiz=first&&S.cloud;
+  return '<div class="col'+(wiz?' pfwiz'+(UI.pfStep===2?' s2':''):'')+'">'+
+  (wiz?'<div class="pfs1"><div class="wzbar" aria-hidden="true"><i class="on"></i><i></i></div><p class="kl">Passo 1 de 2</p><h1>Seus dados</h1><p class="mut sm" style="margin-top:6px">Só neste primeiro acesso. Com eles o app monta seu treino, a carga inicial e a sua dieta.</p></div>'+
+   '<div class="pfs2"><div class="wzbar" aria-hidden="true"><i class="on"></i><i class="on"></i></div><p class="kl">Passo 2 de 2</p><h1>Seu treino</h1><p class="mut sm" style="margin-top:6px">Conte como você quer treinar. Dá para mudar tudo depois no perfil.</p></div>':
   '<div><h1>'+(first?'Vamos montar seu treino':'Seu perfil')+'</h1><p class="mut sm" style="margin-top:6px">Os dados abaixo definem exercícios, séries, repetições e a carga inicial sugerida. Tudo fica salvo no app.</p></div>')+
   (first&&!S.cloud?acctCard(true):'')+
-  '<div class="card col">'+
+  '<div class="card col pfs1">'+
   '<label>Nome (opcional)<input id="pf-nome" value="'+esc(p.nome||'')+'" autocomplete="off"></label>'+
   '<div class="grid2"><label>Sexo'+sel('pf-sexo',[['M','Masculino'],['F','Feminino'],['O','Outro']],p.sexo)+'</label>'+
   '<label>Data de nascimento<input id="pf-nasc"'+pfBad('nasc')+' type="date" min="1930-01-01" max="'+todayKey()+'" value="'+esc(p.nasc||'')+'">'+pfMsg('nasc')+'</label></div>'+
@@ -798,6 +857,7 @@ function viewProfile(){
   '<div class="grid2"><label>Peso (kg)<input id="pf-peso"'+pfBad('peso')+' type="number" inputmode="decimal" min="30" max="250" step="0.1" value="'+esc(p.peso)+'">'+pfMsg('peso')+'</label>'+
   '<label>Altura (cm)<input id="pf-alt"'+pfBad('alt')+' type="number" inputmode="numeric" min="120" max="230" value="'+esc(p.alt)+'">'+pfMsg('alt')+'</label></div>'+
   (imc?'<p class="sm mut">IMC atual: <b>'+imc+'</b></p>':'')+
+  (wiz?'</div><div class="card col pfs2">':'')+
   '<label>Objetivo'+sel('pf-obj',[['hip','Ganhar massa (hipertrofia)'],['forca','Ganhar força'],['emag','Emagrecer'],['saude','Saúde e condicionamento']],p.obj)+'</label>'+
   '<div class="grid2"><label>Nível'+sel('pf-nivel',[['ini','Iniciante'],['int','Intermediário'],['avc','Avançado']],p.nivel)+'</label>'+
   '<label>Dias por semana'+sel('pf-dias',[[2,'2 (AB)'],[3,'3 (ABC)'],[4,'4 (ABCD)'],[5,'5 (ABCDE)'],[6,'6 (ABCDEF)']],p.dias)+'</label></div>'+
@@ -807,11 +867,13 @@ function viewProfile(){
   '<p class="xs mut" style="margin-top:-4px">Quanto o botão de água soma a cada toque, de 0 a 2000 ml. Use o tamanho do seu copo ou garrafa. Com 0, o botão rápido some da tela inicial.</p>'+
   '</div>'+
   (first?'':wtCard(p))+
-  '<p class="xs mut">As cargas são estimativas gerais para a primeira semana. Comece leve, ajuste pela sua sensação e procure um profissional se tiver dor ou lesão.</p>'+
+  '<p class="xs mut'+(wiz?' pfs2':'')+'">As cargas são estimativas gerais para a primeira semana. Comece leve, ajuste pela sua sensação e procure um profissional se tiver dor ou lesão.</p>'+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
-  (first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">'+(S.cloud?'Começar':'Montar meu treino')+'</button>'+(S.cloud?'<button class="btn sm ghost" data-a="logout">Entrar com outro e-mail</button>':''):
+  (wiz?'<div class="col pfs1"><button class="btn pri lg" data-a="pfstep" data-v="2">Continuar</button><button class="btn sm ghost" data-a="logout">Entrar com outro e-mail</button></div>'+
+   '<div class="col pfs2"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Montar meu treino</button><button class="btn sm ghost" data-a="pfstep" data-v="1">Voltar</button></div>':
+   first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">Montar meu treino</button>':
    '<div class="col"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Salvar e remontar o plano</button><button class="btn lg" data-a="saveprofile" data-gen="0">Salvar só o perfil</button></div>')+
-  (first?'':remCard()+acctCard(false)+backupCard())+
+  (first?'':themeCard()+aiCard()+remCard()+acctCard(false)+backupCard())+
   '</div>';
 }
 /* ---------- Lembrete de treino (web push gratuito do próprio navegador) ----------
@@ -1220,6 +1282,7 @@ function viewPlan(){
   return '<div class="col">'+
   '<div class="row between"><div class="grow"><h1>'+esc(p&&p.nome?'Olá, '+p.nome:pl.title)+'</h1><p class="mut sm">'+esc(pl.title)+' · '+pl.days.length+' dias'+(pl.by==='claude'?(S.sample?' · montado pelo Claude':' · montado pela IA'):'')+'</p></div></div>'+
   fitCard('tr')+
+  (S.sample?'':'<button class="aipill" data-a="aiadj"><span class="aidot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="grow"><b>Ajustar com a sua IA</b><span class="xs">'+(aiNames().length?'Conectado: '+esc(joinE(aiNames())):'Troque exercícios conversando')+'</span></span><span class="chev" aria-hidden="true">›</span></button>')+
   '<div class="chips" role="tablist">'+pl.days.map(function(x,i){return '<button class="chip'+(i===di?' on':'')+'" data-a="day" data-v="'+i+'"><span class="pdot" style="background:'+PLATE[i%PLATE.length][0]+'"></span>Treino '+esc(x.name)+'</button>'}).join('')+'</div>'+
   '<div><h2>'+esc(d.name)+' · '+esc(d.title)+'</h2><p class="mut sm">'+d.items.length+' exercícios · '+d.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div>'+
   '<button class="btn pri lg" data-a="start">Começar treino guiado</button>'+
@@ -1227,7 +1290,7 @@ function viewPlan(){
     var r=rx(it);
     return '<button class="card ex" data-a="open" data-v="'+i+'"><span class="thumb">'+figSVG(r.a)+'</span><span class="grow"><span class="nm">'+esc(r.n)+'</span><br><span class="sm mut">'+it.sets+' × '+esc(it.reps)+' · '+it.rest+'s'+(wTxt(r,it)?' · '+esc(wTxt(r,it)):'')+'</span></span></button>';
   }).join('')+'</div>'+
-  '<div class="row wrap"><button class="btn sm" data-a="addmodal">+ Adicionar exercício</button><button class="btn sm" data-a="tab" data-v="claude">'+askAI()+'</button></div>'+
+  '<div class="row wrap"><button class="btn sm" data-a="addmodal">+ Adicionar exercício</button>'+(S.sample?'<button class="btn sm" data-a="tab" data-v="claude">'+askAI()+'</button>':'')+'</div>'+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
   '</div>';
 }
@@ -1558,11 +1621,11 @@ function grantsLoad(force){
   sb.auth.oauth.listGrants().then(function(r){
     UI.grBusy=0;UI.grAt=Date.now();
     var d=r&&!r.error?r.data:null,arr=Array.isArray(d)?d:(d&&(d.grants||d.items||d.data))||null;
-    if(!Array.isArray(arr))return;
+    if(!Array.isArray(arr)){if(UI.modal&&UI.modal.t==='aiadj'&&!UI.session)render();return}
     var L=arr.map(function(g){var c=(g&&g.client)||{};return {id:String(g.client_id||c.client_id||c.id||''),n:String(g.client_name||c.client_name||c.name||'')}});
     var ch=JSON.stringify(L)!==JSON.stringify(UI.grants);UI.grants=L;
-    if(ch&&UI.tab==='claude'&&!UI.modal&&!UI.session&&!UI.rest)render();
-  }).catch(function(){UI.grBusy=0});
+    if(ch&&!UI.session&&!UI.rest){if(UI.modal&&UI.modal.t==='aiadj')render();else if(UI.tab==='claude'&&!UI.modal)render();else{var ac=$('#aicard');if(ac)ac.outerHTML=aiCard(1)}}
+  }).catch(function(){UI.grBusy=0;UI.grAt=Date.now();if(UI.modal&&UI.modal.t==='aiadj'&&!UI.session)render()});
 }
 function aiConn(a){var g=UI.grants;if(!g||!g.length)return false;var re=AI_RE[a[0]],mid=a[3]==='muse'?museId():'';
   return g.some(function(x){return (mid&&x.id===mid)||(re&&re.test(x.n))})}
@@ -1588,6 +1651,8 @@ function whoHTML(){
 }
 function modalHTML(){
   var m=UI.modal;if(!m)return '';
+  if(m.t==='plus')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Registrar">'+plusModal()+'</div></div>';
+  if(m.t==='aiadj')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Ajustar com a sua IA">'+aiAdjModal()+'</div></div>';
   if(m.t==='qz')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+QZ[m.k].t+'">'+qzHTML(m)+'</div></div>';
   var d=S.plan&&planDay(),h='';
   if(m.t==='ex'){
@@ -1958,12 +2023,12 @@ function render(){
   var app=$('#app'),h;
   if(UI.session)h=viewSession();
   else if(sbClient()&&((CONECTAR&&!S.cloud)||(!S.profile&&(!S.cloud||UI.sync==='checking'||UI.sync==='uploading'||UI.sync==='choose'))))h=viewLogin();
-  else if(!S.profile||UI.tab==='perfil')h=viewProfile();
-  else if(UI.tab==='inicio')h=viewHome();
-  else if(UI.tab==='dieta')h=viewDieta();
-  else if(UI.tab==='hist')h=viewHist();
-  else if(UI.tab==='claude')h=viewClaude();
-  else h=S.plan?viewPlan():viewEmpty();
+  else if(!S.profile||UI.tab==='perfil')h=(S.profile?topBar(1):'')+viewProfile();
+  else if(UI.tab==='inicio')h=topBar()+viewHome();
+  else if(UI.tab==='dieta')h=topBar()+viewDieta();
+  else if(UI.tab==='hist')h=topBar()+viewHist();
+  else if(UI.tab==='claude')h=topBar(1)+viewClaude();
+  else h=topBar()+(S.plan?viewPlan():viewEmpty());
   var keep=document.activeElement&&document.activeElement.id==='chat-in'?$('#chat-in').value:null;
   app.innerHTML=h+((UI.session||!S.profile)?'':nav())+modalHTML();
   if(keep!==null){var t=$('#chat-in');if(t){t.value=keep;UI.chat.text=keep}}
@@ -1983,7 +2048,16 @@ document.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-a]');if(!t)return;
   var a=t.getAttribute('data-a'),v=t.getAttribute('data-v'),D=t.dataset;
   if(a==='bg'){if(ev.target!==t)return;UI.modal=null;render();return}
-  if(a==='tab'){UI.tab=v;UI.err='';UI.pf=null;UI.pfBad=null;UI.werr='';render();window.scrollTo(0,0)}
+  if(a==='tab'){if(v==='perfil'||v==='claude'){UI.back=UI.back||[];if(UI.tab!==v)UI.back.unshift(UI.tab);UI.back=UI.back.slice(0,4)}else UI.back=[];UI.modal=null;UI.tab=v;UI.err='';UI.pf=null;UI.pfBad=null;UI.werr='';render();window.scrollTo(0,0)}
+  else if(a==='back'){var bk=(UI.back||[]).shift();if(!bk||bk===UI.tab)bk='inicio';UI.tab=bk;UI.err='';UI.pf=null;UI.pfBad=null;render();window.scrollTo(0,0)}
+  else if(a==='plus'){UI.modal={t:'plus'};render()}
+  else if(a==='aiadj'){UI.err='';UI.modal={t:'aiadj'};render()}
+  else if(a==='theme'){if(window.MTTheme)MTTheme.set(v);document.querySelectorAll('[data-a="theme"]').forEach(function(b){var on=b.getAttribute('data-v')===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))})}
+  else if(a==='pfstep'){UI.pfStep=+v;var wz=$('.pfwiz');if(wz){wz.classList.toggle('s2',UI.pfStep===2)}window.scrollTo(0,0)}
+  else if(a==='copyreq'){var rq=aiReq(),dq=function(){UI.reqCopied=true;render();setTimeout(function(){UI.reqCopied=false;if(UI.modal&&UI.modal.t==='aiadj')render()},2500)};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(rq).then(dq).catch(function(){UI.err='Não consegui copiar. Toque e segure o pedido para copiar.';render()});else{UI.err='Toque e segure o pedido para copiar.';render()}}
+  else if(a==='wtplus'){var pw=Math.round(num('wt-plus',0)*10)/10;if(!(pw>=30&&pw<=250)){UI.modal.err='Peso fora do intervalo aceito (30 a 250 kg).';UI.modal.msg='';render();return}
+    S.profile=Object.assign({},S.profile,{peso:pw});W('prof',S.profile);logWeight(pw);UI.modal.err='';UI.modal.msg='Peso salvo: '+fmtKg(pw)+' kg.';render()}
   else if(a==='day'){UI.day=+v;render()}
   else if(a==='open'){UI.modal={t:'ex',i:+v};render()}
   else if(a==='close'){UI.modal=null;render()}
@@ -1999,7 +2073,7 @@ document.addEventListener('click',function(ev){
   else if(a==='ndprev'){UI.nd=Math.max(-30,UI.nd-1);render()}
   else if(a==='ndnext'){UI.nd=Math.min(0,UI.nd+1);render()}
   else if(a==='wcustom'){var cv=Math.round(num('w-ml',NaN));if(!(cv>=1&&cv<=2000)){var wraw=$('#w-ml')?$('#w-ml').value:'';UI.werr='Digite de 1 a 2000 ml.';render();var wi=$('#w-ml');if(wi){wi.value=wraw;wi.focus()}return}UI.werr='';var cd=nutDay(dkey(UI.tab==='dieta'?UI.nd:0),true);cd.w+=cv;cd.wl.push(cv);saveNut();render()}
-  else if(a==='water'){var wv=Math.round(+v);if(!(wv>0&&wv<=2000))return;var wd=nutDay(dkey(UI.tab==='dieta'?UI.nd:0),true);wd.w+=wv;wd.wl.push(wv);saveNut();render()}
+  else if(a==='water'){var wv=Math.round(+v);if(!(wv>0&&wv<=2000))return;var inP=UI.modal&&UI.modal.t==='plus',wd=nutDay(dkey(UI.tab==='dieta'&&!inP?UI.nd:0),true);wd.w+=wv;wd.wl.push(wv);saveNut();if(inP){UI.modal.err='';UI.modal.msg='Somei '+wv+' ml. Hoje: '+fmt(wd.w)+' ml de água.'}render()}
   else if(a==='wundo'){var wd2=nutDay(dkey(UI.nd),true),wlast=wd2.wl.pop();if(wlast)wd2.w=Math.max(0,wd2.w-wlast);saveNut();render()}
   else if(a==='fadd'){UI.modal={t:'food',meal:v};UI.fq='';UI.fsel=null;UI.est=null;UI.ftxt='';render()}
   else if(a==='fmeal'){UI.modal.meal=v;render()}
@@ -2064,8 +2138,8 @@ document.addEventListener('click',function(ev){
     if(!(p.peso>=30&&p.peso<=250))bad.peso='De 30 a 250 kg.';
     if(!(p.alt>=120&&p.alt<=230))bad.alt='De 120 a 230 cm.';
     if(!(p.copo>=0&&p.copo<=2000))bad.copo='De 0 a 2000 ml.';
-    if(Object.keys(bad).length){UI.pf=raw;UI.pfBad=bad;UI.err='Confira os campos marcados em vermelho. O resto continua preenchido.';render();var fb=$('.bad');if(fb&&fb.scrollIntoView)fb.scrollIntoView({block:'center'});return}
-    UI.pf=null;UI.pfBad=null;
+    if(Object.keys(bad).length){UI.pf=raw;UI.pfBad=bad;UI.pfStep=(bad.nasc||bad.peso||bad.alt)?1:2;UI.err='Confira os campos marcados em vermelho. O resto continua preenchido.';render();var fb=$('.bad');if(fb&&fb.scrollIntoView)fb.scrollIntoView({block:'center'});return}
+    UI.pf=null;UI.pfBad=null;UI.pfStep=1;
     UI.err='';S.profile=p;W('prof',p);logWeight(p.peso);
     var mp=S.meta.profiles.filter(function(x){return x.id===S.pid})[0];if(mp&&mp.name!==p.nome){mp.name=p.nome;putMeta()}
     if(D.gen==='1'||!S.plan){S.plan=gen(p);UI.day=0;savePlan('app');if(S.nut&&S.nut.diet&&S.nut.diet.by==='app'){var gd2=dietGen();if(gd2){S.nut.diet=gd2;UI.dv=0;saveNut()}}}
@@ -2118,7 +2192,7 @@ document.addEventListener('click',function(ev){
   else if(a==='delask'){UI.confirmDel=true;render()}
   else if(a==='delno'){UI.confirmDel=false;render()}
   else if(a==='delyes'){delProfile()}
-  else if(a==='startday'){UI.day=+v;startSession()}
+  else if(a==='startday'){UI.day=+v;UI.modal=null;startSession()}
   else if(a==='gym'){UI.gym=+v;render()}
   else if(a==='gps'){useGps()}
   else if(a==='export'){exportData()}
@@ -2316,17 +2390,19 @@ function verifyCode(){
 /* Entrada: só o e-mail e a verificação de segurança, depois o código. Os dados do perfil vêm depois, no primeiro acesso. */
 function viewLogin(){
   var A=UI.acct||(UI.acct={step:'email',email:'',code:'',msg:''}),msg=A.msg?'<p class="sm" style="color:var(--warn)">'+esc(A.msg)+'</p>':'';
-  var top='<div class="login-top">'+plateSVG('MT',0,64)+'<h1>Meu Treino</h1></div>',body;
+  var top='<div class="login-top"><span class="logomk" aria-hidden="true">MT</span><div><h1>Meu Treino</h1><p class="sm mut">Seu treino guiado, do seu jeito</p></div></div>',body;
   if(CONECTAR)top+='<p class="sm">Entre com o mesmo e-mail do app para conectar a sua IA. Depois você volta para a tela de permissão.</p>';
   if(S.cloud)body='<p class="mut">'+(UI.sync==='uploading'?'Preparando sua conta…':'Conferindo sua conta…')+'</p>';
-  else if(A.step==='code')body='<div class="card col"><b>Digite o código</b><p class="sm mut">Mandei um código de acesso para <b>'+esc(A.email)+'</b>. Se não aparecer em um minuto, olhe o spam.</p>'+
-    '<input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" value="'+esc(A.code||'')+'">'+msg+
+  else if(A.step==='code')body='<div class="card col"><span class="mailic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></span><b class="lt">Digite o código</b><p class="sm mut">Mandei um código de acesso para <b>'+esc(A.email)+'</b>. Se não aparecer em um minuto, olhe o spam.</p>'+
+    '<input id="acct-code" class="codein" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" aria-label="Código de acesso" value="'+esc(A.code||'')+'">'+msg+
     '<button class="btn pri lg" data-a="verify"'+(A.busy?' disabled':'')+'>'+(A.busy?'Conferindo…':'Entrar')+'</button>'+
-    '<div class="row"><button class="btn sm grow" data-a="resend"'+(A.busy?' disabled':'')+'>Mandar de novo</button><button class="btn sm grow" data-a="acctback">Trocar e-mail</button></div></div>';
-  else body='<div class="card col"><b>Entre com seu e-mail</b><p class="sm mut">Sem senha: você recebe um código de acesso no e-mail.</p>'+
+    '<div class="row"><button class="btn sm grow" data-a="resend"'+(A.busy?' disabled':'')+'>Mandar de novo</button><button class="btn sm grow" data-a="acctback">Trocar e-mail</button></div></div>'+
+    '<div class="card note"><span class="sm mut">O código vale por alguns minutos. Se vencer, é só pedir outro.</span></div>';
+  else body='<div class="card col"><b class="lt">Entre com seu e-mail</b><p class="sm mut">Sem senha: você recebe um código de acesso no e-mail.</p>'+
     '<input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" value="'+esc(A.email||'')+'">'+msg+
     '<button class="btn pri lg" data-a="sendcode"'+(A.busy?' disabled':'')+'>'+(A.busy?'Verificando…':'Receber código')+'</button>'+
-    (capCfg().k?'<p class="xs mut">Pode aparecer uma verificação rápida de segurança antes do envio.</p>':'')+'</div>';
+    (capCfg().k?'<p class="xs mut">Pode aparecer uma verificação rápida de segurança antes do envio.</p>':'')+'</div>'+
+    (CONECTAR?'':'<div class="row catrow logincat"><div class="catbox">'+catSVG('happy',64)+'</div><div class="bub a grow"><b>Primeira vez aqui?</b> É o mesmo caminho: o código já cria a sua conta.</div></div>');
   return '<div class="col login">'+top+body+'</div>';
 }
 function acctCard(first){

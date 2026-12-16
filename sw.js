@@ -1,9 +1,9 @@
 /* Service worker do Meu Treino: guarda o app para abrir sem internet.
    Troque VERSION a cada publicação; o app avisa que há versão nova. */
-const VERSION = 'mt-2026-12-16-31';
+const VERSION = 'mt-2026-12-16-32';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'js/config.js', 'vendor/supabase.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'js/cloud.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',
+  'css/app.css', 'js/config.js', 'vendor/supabase.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'js/theme.js', 'js/cloud.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2',
   'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-700-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',
