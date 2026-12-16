@@ -807,6 +807,102 @@ function plateSVG(letter,i,size){
     '<circle cx="50" cy="50" r="38" fill="none" stroke="'+c[1]+'" stroke-opacity=".28" stroke-width="2"/>'+
     '<text x="50" y="52" text-anchor="middle" dominant-baseline="central" fill="'+c[1]+'">'+esc(String(letter).slice(0,2))+'</text></svg>';
 }
+/* ---------- Mapa de calor dos músculos (desenho próprio do app) ---------- */
+/* exercícios compostos também trabalham músculos de apoio; o peso diz quanto conta para cada um */
+var APOIO={peito:{triceps:.5,ombros:.35},costas:{biceps:.5},ombros:{triceps:.35},quadriceps:{gluteos:.5,posterior:.25},posterior:{gluteos:.5,costas:.2},gluteos:{posterior:.35},triceps:{peito:.35,ombros:.25},biceps:{costas:.35}};
+var APOIO_ID={terra:{posterior:.6,gluteos:.6},'terra-sumo':{gluteos:.6,quadriceps:.4},'remada-alta':{costas:.4},pike:{triceps:.35},'abd-roda':{ombros:.2}};
+var MAPA_G=['peito','costas','ombros','biceps','triceps','abdomen','quadriceps','posterior','gluteos','panturrilha'];
+function gruposDe(id,g,t){
+  var o={};if(!g||g==='cardio'||!GL[g])return o;o[g]=1;
+  if(t==='c'){var a=APOIO_ID[id]||APOIO[g]||{};Object.keys(a).forEach(function(k){if(k!==g)o[k]=(o[k]||0)+a[k]})}
+  return o;
+}
+/* plano: séries por semana de cada músculo, com o plano inteiro repetido nos dias por semana do perfil */
+function mapaPlano(){
+  var r={},pl=S.plan;if(!pl||!pl.days||!pl.days.length)return r;
+  var f=((S.profile&&S.profile.dias)||pl.days.length)/pl.days.length;
+  pl.days.forEach(function(d){(d.items||[]).forEach(function(it){
+    if(tk(it)==='min')return;var x=rx(it),gs=gruposDe(x.id,x.g,x.t);
+    Object.keys(gs).forEach(function(k){r[k]=(r[k]||0)+it.sets*gs[k]*f});
+  })});
+  return r;
+}
+/* semana (de segunda até hoje): carga × repetições de verdade; sem carga conta parte do peso do corpo */
+function mapaSemana(){
+  var vol={},ser={},w0=wkStart(Date.now()),bw=(S.profile&&+S.profile.peso)||70,n=0;
+  S.sessions.forEach(function(x){if(!x||x.d<w0)return;n++;(x.ex||[]).forEach(function(e){
+    if(e.u==='min')return;var b=EXBY[e.id]||{},g=e.g||b.g,gs=gruposDe(e.id,g,b.t||'i');
+    (e.s||[]).forEach(function(q){
+      var reps=e.u==='s'?10:(+q.r||0),carga=(+q.w>0?+q.w:bw*.6),v=reps*carga;
+      Object.keys(gs).forEach(function(k){vol[k]=(vol[k]||0)+v*gs[k];ser[k]=(ser[k]||0)+gs[k]});
+    });
+  })});
+  return {vol:vol,ser:ser,n:n};
+}
+function heatOf(v){var mx=0,o={};MAPA_G.forEach(function(g){if((v[g]||0)>mx)mx=v[g]});MAPA_G.forEach(function(g){o[g]=mx?(v[g]||0)/mx:0});return o}
+function heatFill(t){
+  if(!(t>0))return 'fill:var(--card2)';t=Math.max(.12,Math.min(1,t));
+  var a=[242,211,90],b=[242,144,31],c=[230,58,46],k=t<.5?t/.5:(t-.5)/.5,p=t<.5?a:b,q=t<.5?b:c;
+  return 'fill:rgb('+p.map(function(x,i){return Math.round(x+(q[i]-x)*k)}).join(',')+')';
+}
+var BODY={
+ f:[['','M60,34 L49,36 C41,37 35,39 32,45 L33,62 L37,80 L39,98 L42,108 L60,111 Z',1],['','M53,27 L67,27 L68,37 L52,37 Z',0],['','E60,17,10,12',0],
+  ['','M32.5,57 C28.5,65 26.5,75 27,85 C25,94 23,104 21,113 L27,115 C30,106 33,96 35,86 C36.5,76 36.5,66 34.5,58 Z',1],
+  ['','M42,104 C38,116 36,134 37,150 C38,160 40,166 41,172 C39,184 39,196 41,208 L49,208 C50,196 51,184 51,172 C52,166 54,158 56,148 C58,135 59.5,120 60,108 Z',1],
+  ['','E23.5,120,3.8,6',1],['','M40,210 L49,210 L51,219 L37,219 Z',1],
+  ['ombros','M48,37 C40,36 33,39 30,46 C29,52 30,57 32,60 C34,54 38,48 44,44 Z',1],
+  ['peito','M58.5,41 L47,43 C41,47 37,53 37.5,59 C43,63 52,63.5 58.5,61.5 Z',1],
+  ['biceps','M31,62 C28,68 27,76 28,83 C31,84.5 34,84 35,82 C36,74 35.5,67 33.5,61 Z',1],
+  ['abdomen','R50.5,66,7.5,8.5',1],['abdomen','R50.5,76,7.5,8.5',1],['abdomen','R50.5,86,7.5,10',1],['abdomen','M48.5,66 C44,72 42,82 43,95 L48.5,100 Z',1],
+  ['quadriceps','M46,110 C40,114 37,125 37,138 C37.5,148 40,155 43,158 L50.5,158 C53.5,148 56.5,134 57.5,119 L58.5,112 Z',1],
+  ['panturrilha','M42,171 C40,181 40,193 42,205 L46.5,207 C49,196 50,184 49.5,171 Z',1]],
+ b:[['','M60,34 L49,36 C41,37 35,39 32,45 L33,62 L37,80 L39,98 L42,104 L60,105 Z',1],['','M53,27 L67,27 L68,37 L52,37 Z',0],['','E60,17,10,12',0],
+  ['','M32.5,57 C28.5,65 26.5,75 27,85 C25,94 23,104 21,113 L27,115 C30,106 33,96 35,86 C36.5,76 36.5,66 34.5,58 Z',1],
+  ['','M42,104 C38,116 36,134 37,150 C38,160 40,166 41,172 C39,184 39,196 41,208 L49,208 C50,196 51,184 51,172 C52,166 54,158 56,148 C58,135 59.5,120 60,108 Z',1],
+  ['','E23.5,120,3.8,6',1],['','M40,210 L49,210 L51,219 L37,219 Z',1],
+  ['costas','M60,29 L53,32 C47,35 41,37 37,39 L47,45 L59.2,64 Z',1],
+  ['ombros','M44,39.5 C38,38 32,41 30,47 C29,53 30,57 32,60 C34,54 38,48 44,45 Z',1],
+  ['costas','M46.5,47 C40,50 36.5,56 36.5,62 C38,72 42,82 47.5,91 L54.5,84 L57,67 Z',1],
+  ['costas','M58.8,68 L56,86 L52,95 L52,104 L58.8,104 Z',1],
+  ['triceps','M31,62 C28,68 27,76 28,83 C31,84.5 34,84 35,82 C36,74 35.5,67 33.5,61 Z',1],
+  ['gluteos','M59,107 C52,105 44,107 42,115 C41,123 44,130 51,131.5 C55.5,132 59,129 59,124 Z',1],
+  ['posterior','M44,134 C40,140 38.5,150 39.5,160 L50,162 C53.5,152 56.5,142 57.5,134 Z',1],
+  ['panturrilha','M42,168 C38,176 38,188 40.5,199 L47,201 C50,191 51,179 49.5,168 Z',1]]};
+function bodySVG(side,heat,label){
+  var h='';BODY[side].forEach(function(p){
+    var st=(p[0]?heatFill(heat[p[0]]):'fill:var(--card2)')+';stroke:var(--card);stroke-width:.8',d=p[1],a=d.slice(1).split(','),one;
+    if(d[0]==='E')one='<ellipse cx="'+a[0]+'" cy="'+a[1]+'" rx="'+a[2]+'" ry="'+a[3]+'" style="'+st+'"/>';
+    else if(d[0]==='R')one='<rect x="'+a[0]+'" y="'+a[1]+'" width="'+a[2]+'" height="'+a[3]+'" rx="2.2" style="'+st+'"/>';
+    else one='<path d="'+d+'" style="'+st+'"/>';
+    h+=one;if(p[2])h+='<g transform="matrix(-1 0 0 1 120 0)">'+one+'</g>';
+  });
+  return '<svg viewBox="16 2 88 222" class="corpo" role="img" aria-label="'+esc(label)+'">'+h+'</svg>';
+}
+function nomesG(a){a=a.map(function(g){return GL[g]});return a.length>1?a.slice(0,-1).join(', ')+' e '+a[a.length-1]:a[0]||''}
+function mapaCard(){
+  if(!S.plan||!S.plan.days||!S.plan.days.length)return '';
+  var pp=mapaPlano(),sw=mapaSemana(),hp=heatOf(pp),hs=heatOf(sw.vol),side=UI.mapSide||'f';
+  var noPlano=MAPA_G.filter(function(g){return pp[g]>0});
+  if(!noPlano.length)return '';
+  var ord=noPlano.slice().sort(function(a,b){return pp[b]-pp[a]});
+  var fora=MAPA_G.filter(function(g){return !(pp[g]>0)});
+  var mais=ord.slice(0,2),menos=fora.length?[]:ord.slice(-2).reverse();
+  var faltou=sw.n?noPlano.filter(function(g){return !(sw.vol[g]>0)}):[];
+  var lab=side==='f'?'de frente':'de costas',fmt=function(v){return v>=.5?String(Math.round(v)):'–'};
+  var h='<div class="card col mapa"><div class="row between"><h3>Mapa dos músculos</h3><div class="seg">'+
+    '<button class="chip sm'+(side==='f'?' on':'')+'" data-a="mapside" data-v="f" aria-pressed="'+(side==='f')+'">Frente</button>'+
+    '<button class="chip sm'+(side==='b'?' on':'')+'" data-a="mapside" data-v="b" aria-pressed="'+(side==='b')+'">Costas</button></div></div>'+
+    '<div class="corpos"><figure>'+bodySVG(side,hp,'Plano da semana, '+lab)+'<figcaption><b>Seu plano</b><span class="xs mut">o treino montado</span></figcaption></figure>'+
+    '<figure>'+bodySVG(side,hs,'Feito nesta semana, '+lab)+'<figcaption><b>Esta semana</b><span class="xs mut">'+(sw.n?'carga e repetições feitas':'nenhum treino ainda')+'</span></figcaption></figure></div>'+
+    '<div class="heatleg"><span class="xs mut">pouco</span><i></i><span class="xs mut">muito</span></div><div class="col" style="gap:6px">'+
+    '<p class="sm"><b>Mais trabalhado no plano:</b> '+nomesG(mais)+'</p>'+
+    (fora.length?'<p class="sm"><b>Fora do plano:</b> '+nomesG(fora)+'</p>':'<p class="sm"><b>Menos trabalhado no plano:</b> '+nomesG(menos)+'</p>')+
+    (faltou.length?'<p class="sm"><b>Ainda falta nesta semana:</b> '+nomesG(faltou)+'</p>':'')+'</div>'+
+    '<details><summary class="sm">Ver por músculo</summary><table class="mtab"><thead><tr><th>Músculo</th><th>Plano</th><th>Semana</th></tr></thead><tbody>'+
+    MAPA_G.slice().sort(function(a,b){return (pp[b]||0)-(pp[a]||0)}).map(function(g){return '<tr><td>'+GL[g]+'</td><td>'+fmt(pp[g])+'</td><td>'+fmt(sw.ser[g])+'</td></tr>'}).join('')+
+    '</tbody></table><p class="xs mut">Séries por semana. Exercícios compostos contam em parte para os músculos de apoio, como o tríceps no supino.</p></details></div>';
+  return h;
+}
 function kpi(l,v,s,extra){return '<div class="kpi"><div class="kl">'+l+'</div>'+(extra||'<div class="kv">'+v+'</div>')+'<div class="ks">'+s+'</div></div>'}
 function imcInfo(p){
   if(!p||!p.peso||!p.alt)return null;
@@ -845,15 +941,12 @@ function viewHome(){
     kpi('Volume da semana',st.vol?Math.round(st.vol).toLocaleString('pt-BR')+'<small>kg</small>':'–',dv==null?'carga × repetições':(dv>=0?'+':'')+dv+'% vs. semana passada')+
     kpi('Maior carga',st.pr?st.pr.w+'<small>kg</small>':'–',st.pr?esc(st.pr.n):'registre uma série com carga')+
   '</div>';
+  h+=mapaCard();
   h+='<div class="card col"><div class="row between"><h3>Esta semana</h3><span class="sm mut">segunda a domingo</span></div><div class="dots">'+
     DIAS.map(function(d,i){var today=(new Date().getDay()+6)%7===i;return '<span class="'+(st.days[i]?'on':'')+(today?' today':'')+'">'+d+'</span>'}).join('')+'</div>'+
     '<div class="kl" style="margin-top:4px">Treinos por semana</div><div class="wbars">'+
     (function(){var mx=Math.max(1,meta,Math.max.apply(null,st.weeks.map(function(w){return w.n})));return st.weeks.map(function(w,i){return '<div class="'+(w.cur?'cur':'')+'"><span class="xs mut">'+w.n+'</span><i style="height:'+Math.max(6,Math.round(w.n/mx*48))+'px"></i><span class="xs mut">'+(w.cur?'esta':(3-i)+' sem.')+'</span></div>'}).join('')})()+'</div></div>';
   h+=wtCardHome();
-  if(st.mg.length){
-    var mx=st.mg[0][1];
-    h+='<div class="card col"><h3>Músculos da semana</h3><p class="sm mut" style="margin-top:-6px">séries por grupo</p>'+st.mg.map(function(m){return '<div class="mrow"><span>'+esc(GL[m[0]]||m[0])+'</span><span class="tr"><i style="width:'+Math.round(m[1]/mx*100)+'%"></i></span><b>'+m[1]+'</b></div>'}).join('')+'</div>';
-  }
   return h+viewGyms()+'</div>';
 }
 function dist(a,b){var R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x))}
@@ -1846,6 +1939,7 @@ document.addEventListener('click',function(ev){
     var s2=UI.session;
     if(Object.keys(s2.logs).length){finishEx();finishSession()}else{releaseWake();UI.session=null;render()}
   }
+  else if(a==='mapside'){UI.mapSide=v==='b'?'b':'f';render()}
   else if(a==='curgo'){if(UI.resumeAsk)resumeCur(UI.resumeAsk)}
   else if(a==='curend'){var cq=UI.resumeAsk;UI.resumeAsk=null;if(cq&&Object.keys(cq.s.logs||{}).length){resumeCur(cq);finishEx();finishSession()}else{dropCur();render()}}
   else if(a==='endsession'){UI.session=null;UI.rest=null;render();window.scrollTo(0,0)}

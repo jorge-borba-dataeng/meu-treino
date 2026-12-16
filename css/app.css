@@ -246,3 +246,16 @@ i.lg.me{background:#2563eb;border-color:#fff}
 #hx-sel{width:100%}
 .sumimg{display:block;width:100%;max-width:360px;margin:8px auto;border-radius:12px;border:1px solid var(--bd)}
 .stepper{display:flex;align-items:center;gap:6px}
+/* mapa de calor dos músculos */
+.mapa .seg{display:flex;gap:6px}
+.corpos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.corpos figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.corpos .corpo{width:100%;max-width:170px;height:auto;display:block}
+.corpos figcaption{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;font-size:15px}
+.heatleg{display:flex;align-items:center;gap:8px}
+.heatleg i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--card2) 0 8%,rgb(242,211,90) 8%,rgb(242,144,31) 54%,rgb(230,58,46))}
+.mapa details summary{cursor:pointer;color:var(--mut)}
+.mtab{width:100%;border-collapse:collapse;margin:8px 0 6px;font-size:14px}
+.mtab th{font-weight:600;color:var(--mut);text-align:right;padding:4px 0;border-bottom:1px solid var(--bd)}
+.mtab th:first-child,.mtab td:first-child{text-align:left}
+.mtab td{text-align:right;padding:5px 0;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
