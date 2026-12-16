@@ -99,8 +99,8 @@ async function enviar(c: Cfg) {
   if (!lista.length) return { avisos: 0 }
 
   const ids = [...new Set(lista.map((s) => s.user_id))]
-  const { data: treinou } = await admin.from('sessions').select('user_id').in('user_id', ids).gt('d', Date.now() - JANELA_TREINO_MS)
-  const ja = new Set((treinou || []).map((t) => t.user_id))
+  const { data: treinou } = await admin.rpc('lembrete_treinaram', { p_ids: ids, p_desde: Date.now() - JANELA_TREINO_MS })
+  const ja = new Set((treinou || []) as string[])
 
   const jwts = new Map<string, string>()
   let ok = 0, fora = 0

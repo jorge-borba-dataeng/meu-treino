@@ -30,6 +30,22 @@ alter table public.push_cfg  enable row level security;
 -- push_subs e push_cfg: nenhuma política de propósito. Só a função "lembrete" (service role) mexe.
 revoke all on public.push_subs from anon, authenticated;
 revoke all on public.push_cfg  from anon, authenticated;
+-- A chave de servidor deste projeto não tem acesso automático: só o que a função precisa.
+grant select, insert, update, delete on public.push_subs to service_role;
+grant select, update on public.push_cfg to service_role;
+
+-- Quem treinou recentemente, sem abrir a tabela de sessões inteira para a função.
+create or replace function public.lembrete_treinaram(p_ids uuid[], p_desde bigint)
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select distinct s.user_id from public.sessions s where s.user_id = any(p_ids) and s.d > p_desde
+$$;
+revoke all on function public.lembrete_treinaram(uuid[], bigint) from public, anon, authenticated;
+grant execute on function public.lembrete_treinaram(uuid[], bigint) to service_role;
 
 -- A cada hora cheia, chama a função que manda os avisos daquela hora.
 select cron.schedule(
