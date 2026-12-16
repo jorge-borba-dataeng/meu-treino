@@ -1447,8 +1447,8 @@ function dietGen(){
 function todayCard(){
   var G=goals(),d=nutDay(dkey(0)),t=dayTot(d),m=catMood(),left=Math.round(G.kcal-t.k);
   return '<section class="card col"><div class="row catrow"><div class="catbox">'+catSVG(m.mood,64)+'</div><div class="grow"><div class="kl">Hoje</div><div class="sm">'+esc(m.msg)+'</div></div></div>'+
-  '<div class="grid2"><div><div class="kl">Calorias</div><div class="sm"><b>'+fmt(t.k)+'</b> / '+fmt(G.kcal)+'</div>'+pbar(t.k,G.kcal)+'</div><div><div class="kl">Água</div><div class="sm"><b>'+fmt(d.w)+'</b> / '+fmt(G.water)+' ml</div>'+pbar(d.w,G.water,'wat')+'</div></div>'+
-  '<div class="row wrap">'+(copoMl()>0?'<button class="btn sm" data-a="water" data-v="'+copoMl()+'">+'+copoMl()+' ml</button>':'')+'<button class="btn sm" data-a="fadd" data-v="'+defMeal()+'">Registrar refeição</button></div></section>';
+  '<div class="grid2 tcols"><div class="col tcol"><div><div class="kl">Calorias</div><div class="sm"><b>'+fmt(t.k)+'</b> / '+fmt(G.kcal)+'</div>'+pbar(t.k,G.kcal)+'</div><button class="btn sm" data-a="fadd" data-v="'+defMeal()+'">Registrar refeição</button></div>'+
+  '<div class="col tcol"><div><div class="kl">Água</div><div class="sm"><b>'+fmt(d.w)+'</b> / '+fmt(G.water)+' ml</div>'+pbar(d.w,G.water,'wat')+'</div>'+(copoMl()>0?'<button class="btn sm" data-a="water" data-v="'+copoMl()+'">+'+copoMl()+' ml de água</button>':'')+'</div></div></section>';
 }
 function foodListHTML(q){
   q=String(q||'').toLowerCase().trim();var out=[];

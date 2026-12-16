@@ -291,3 +291,5 @@ i.lg.me{background:#2563eb;border-color:#fff}
 .aic svg path,.aion svg path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .aion{display:flex;align-items:center;gap:8px;color:var(--ok);font-weight:600}
 details.aiw.ok summary{color:var(--fg)}
+/* Hoje: cada número com o seu botão logo abaixo (calorias → refeição, água → água) */
+.tcol{gap:8px;justify-content:space-between}.tcol .btn{width:100%;padding:0 8px}
