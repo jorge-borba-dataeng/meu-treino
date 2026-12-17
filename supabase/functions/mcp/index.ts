@@ -13,7 +13,14 @@ import catalogo from '../_shared/exercicios.json' with { type: 'json' }
 
 type Exercicio = { id: string; nome: string; grupo: string; tipo: string; equipamento: string; medida: string; dica?: string; extra?: boolean }
 const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-const EX: Exercicio[] = catalogo.exercicios
+const EQUIP: Record<string, string> = { b: 'sem equipamento', h: 'halteres', g: 'máquina ou barra' }
+const MEDIDA: Record<string, string> = { r: 'repetições', s: 'segundos', m: 'minutos' }
+// exercicios.json vem compacto (scripts/gerar-catalogo.js): [id, nome, grupo, tipo c/i, equipamento b/h/g, medida r/s/m, dica?]
+const EX: Exercicio[] = (catalogo.ex as string[][]).map((r, i) => ({
+  id: r[0], nome: r[1], grupo: r[2], tipo: r[3] === 'c' ? 'composto' : 'isolado', equipamento: EQUIP[r[4]], medida: MEDIDA[r[5]],
+  ...(r[6] ? { dica: r[6] } : {}),
+  ...(i >= catalogo.extras_desde ? { extra: true } : {}),
+}))
 const EX_IDS = new Set(EX.map((e) => e.id))
 const GRUPOS = Object.keys(catalogo.grupos) as [string, ...string[]]
 
