@@ -1203,10 +1203,10 @@ function curRef(){var i=DEFREF;try{var v=lsAll().ref;if(v!=null&&v!=='gps')i=+v}
 function gpsHome(){var o=lsAll();return o.ref==='gps'&&o.gps&&isFinite(+o.gps.lat)&&isFinite(+o.gps.lng)?o.gps:null}
 function useGps(){var m=$('#gpsmsg');if(!navigator.geolocation){if(m)m.textContent='Este aparelho não informa a localização. Escolha o bairro na lista.';return}
   if(m)m.textContent='Pegando sua localização…';
-  navigator.geolocation.getCurrentPosition(function(pos){lsPut('gps',{lat:+pos.coords.latitude.toFixed(4),lng:+pos.coords.longitude.toFixed(4),t:Date.now()});lsPut('ref','gps');UI.gym=0;render()},
+  navigator.geolocation.getCurrentPosition(function(pos){lsPut('gps',{lat:+pos.coords.latitude.toFixed(4),lng:+pos.coords.longitude.toFixed(4),t:Date.now()});lsPut('ref','gps');UI.gym=0;UI.gymAll=false;render()},
   function(){var mm=$('#gpsmsg');if(mm)mm.textContent='Não consegui a localização (permissão negada ou sem sinal). Escolha o bairro na lista.'},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})}
 /* ---------- Academias: mapa real (OpenStreetMap) ---------- */
-var OSMK='meutreino.osm',OSM_TTL=3*864e5;
+var OSMK='meutreino.osm2',OSM_TTL=3*864e5;
 function osmCell(h){return (Math.round(h.lat*100)/100).toFixed(2)+','+(Math.round(h.lng*100)/100).toFixed(2)}
 function osmSaved(){try{return JSON.parse(localStorage.getItem(OSMK))||null}catch(e){return null}}
 function softRender(){if(!UI.session&&!UI.modal&&!UI.rest&&UI.tab==='inicio'&&S.profile)render()}
@@ -1274,14 +1274,22 @@ function ohWeek(o){
   return out.join(' · ');
 }
 function gymHome(){var r0=REFS[curRef()],gp=gpsHome();return gp?{lat:+gp.lat,lng:+gp.lng}:{lat:r0[1],lng:r0[2]}}
+/* foto da academia: só link da Wikimedia Commons, carregado direto de lá; o app não baixa nem guarda a imagem */
+var GIMG=/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[^\s"'<>]+$/,GFOTO=/^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s"'<>]+$/,GVIS=5;
+document.addEventListener('error',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('gimg'))t.remove()},true);
+function gymIni(n){var w=String(n).replace(/^(academia|studio|estúdio|centro de treinamento|ct)\s+/i,'').trim();return (w.charAt(0)||'?').toUpperCase()}
+function gymPic(x,cls,num){return '<span class="gph '+cls+(x.logo?' logo':'')+'" aria-hidden="true"><span class="gini">'+esc(gymIni(x.n))+'</span>'+
+  (x.img&&GIMG.test(x.img)?'<img class="gimg" src="'+esc(x.img)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'')+
+  (num?'<b class="gnum">'+num+'</b>':'')+'</span>'}
 function gymRows(){
   var home=gymHome();
   var cur=(S.gyms&&Array.isArray(S.gyms.items)?S.gyms.items:[]).filter(function(x){return x&&x.n&&isFinite(+x.lat)&&isFinite(+x.lng)}).map(function(x){var y={};for(var k in x)y[k]=x[k];y.lat=+x.lat;y.lng=+x.lng;return y});
   var osm=UI.osm&&UI.osm.cell===osmCell(home)?UI.osm.items:[];
   var all=cur.slice();
   osm.forEach(function(o){var o2={n:String(o.n),lat:+o.lat,lng:+o.lng,addr:o.addr,oh:o.oh,web:o.web,osm:1};
+    if(GIMG.test(o.img||'')&&GFOTO.test(o.foto||'')){o2.img=o.img;o2.foto=o.foto;if(o.logo)o2.logo=1}
     var twin=cur.filter(function(c){return dist(c,o2)<0.12})[0];
-    if(twin){if(!twin.oh&&o2.oh)twin.oh=o2.oh;if(!twin.web&&o2.web)twin.web=o2.web;return}
+    if(twin){if(!twin.oh&&o2.oh)twin.oh=o2.oh;if(!twin.web&&o2.web)twin.web=o2.web;if(!twin.img&&o2.img){twin.img=o2.img;twin.foto=o2.foto;twin.logo=o2.logo}return}
     all.push(o2)});
   var rows=all.map(function(x){return {x:x,d:dist(home,x)}}).filter(function(r){return r.d<=15}).sort(function(a,b){return a.d-b.d}).slice(0,30);
   rows.forEach(function(r,i){r.n=i+1;r.st=r.x.wellhub==='sim'?'sim':(r.x.wellhub==='nao'?'nao':'q');r.oh=ohParse(r.x.oh);r.now=ohNow(r.oh)});
@@ -1302,13 +1310,16 @@ function viewGyms(){
   var wh=sel_.x.wh&&/^https:\/\/wellhub\.com\//.test(sel_.x.wh)?sel_.x.wh:'https://wellhub.com/pt-br/search/';
   var hrs=sel_.oh?'<p class="sm"><b class="'+(sel_.now.open?'okt':'')+'">'+esc(sel_.now.t)+'</b></p><p class="xs mut">'+esc(ohWeek(sel_.oh))+'</p>':
     (sel_.x.oh?'<p class="xs mut">Horário: '+esc(sel_.x.oh)+'</p>':'<p class="xs mut">Horário não informado no mapa. Confira no Google Maps.</p>');
-  var det='<div class="card col"><div class="row between" style="align-items:flex-start"><b>'+sel_.n+'. '+esc(sel_.x.n)+'</b><span class="tag '+WST[sel_.st][1]+'">'+WST[sel_.st][0]+'</span></div>'+
-    '<p class="sm mut">'+(sel_.x.addr?esc(sel_.x.addr)+' · ':'')+fmtKm(sel_.d)+' em linha reta'+(sel_.x.note?' · '+esc(sel_.x.note):'')+'</p>'+hrs+
+  var det='<div class="card col"><div class="row" style="align-items:flex-start;gap:12px">'+gymPic(sel_.x,'big')+'<div class="grow col" style="gap:6px"><div class="row between" style="align-items:flex-start"><b>'+sel_.n+'. '+esc(sel_.x.n)+'</b><span class="tag '+WST[sel_.st][1]+'">'+WST[sel_.st][0]+'</span></div>'+
+    '<p class="sm mut">'+(sel_.x.addr?esc(sel_.x.addr)+' · ':'')+fmtKm(sel_.d)+' em linha reta'+(sel_.x.note?' · '+esc(sel_.x.note):'')+'</p>'+
+    (sel_.x.img&&GFOTO.test(sel_.x.foto||'')?'<a class="xs mut" href="'+esc(sel_.x.foto)+'" target="_blank" rel="noopener nofollow">'+(sel_.x.logo?'Logotipo da rede':'Foto')+': Wikimedia Commons (autor e licença)</a>':'<p class="xs mut">Sem foto livre desta academia no mapa.</p>')+'</div></div>'+hrs+
     '<div class="row wrap"><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">Ver no Maps</a><a class="btn sm" href="https://www.google.com/maps/dir/?api=1&destination='+sel_.x.lat+','+sel_.x.lng+'&travelmode=driving" target="_blank" rel="noopener">Como chegar</a>'+
     (sel_.x.web&&/^https:\/\/[^\s"'<>]+$/.test(sel_.x.web)?'<a class="btn sm" href="'+esc(sel_.x.web)+'" target="_blank" rel="noopener nofollow">Site</a>':'')+
     '<a class="btn sm pri" href="'+wh+'" target="_blank" rel="noopener" data-a="copyname" data-v="'+si+'">Abrir Wellhub</a></div>'+
     '<p class="xs mut" id="cpmsg">'+(sel_.x.wh?'Abre a página desta academia no Wellhub. ':'O Wellhub não abre uma academia específica por link: o botão abre a busca e copia o nome para você colar. ')+'</p></div>';
-  var list='<div class="col" style="gap:8px">'+rows.map(function(r,i){return '<button class="card ex" data-a="gym" data-v="'+i+'" style="padding:10px 12px'+(i===si?';border-color:var(--ac)':'')+'"><span class="tag" style="min-width:26px;text-align:center">'+r.n+'</span><span class="grow"><span class="nm">'+esc(r.x.n)+'</span><br><span class="sm mut">'+fmtKm(r.d)+(r.now?' · '+(r.now.open?'<b class="okt">Aberta</b>':'Fechada'):'')+(r.st!=='q'?' · '+WST[r.st][0]:'')+'</span></span></button>'}).join('')+'</div>';
+  var all_=!!UI.gymAll,vis=rows.filter(function(r,i){return all_||i<GVIS||i===si}),resto=rows.length-vis.length;
+  var list='<div class="col" style="gap:8px">'+vis.map(function(r){var i=r.n-1;return '<button class="card ex" data-a="gym" data-v="'+i+'" style="padding:10px 12px'+(i===si?';border-color:var(--ac)':'')+'">'+gymPic(r.x,'sm',r.n)+'<span class="grow"><span class="nm">'+esc(r.x.n)+'</span><br><span class="sm mut">'+fmtKm(r.d)+(r.now?' · '+(r.now.open?'<b class="okt">Aberta</b>':'Fechada'):'')+(r.st!=='q'?' · '+WST[r.st][0]:'')+'</span></span></button>'}).join('')+
+    (resto>0?'<button class="btn" data-a="gymall">Ver mais '+resto+' academia'+(resto>1?'s':'')+'</button>':(all_&&rows.length>GVIS?'<button class="btn" data-a="gymall">Mostrar menos</button>':''))+'</div>';
   var legend='<div class="row wrap xs mut" style="gap:12px"><span><i class="lg sim"></i> aceita Wellhub</span><span><i class="lg q"></i> confirmar no app</span><span><i class="lg nao"></i> não aceita</span><span><i class="lg me"></i> você</span></div>';
   return h+legend+det+list+
     '<p class="xs mut">Dados de academias e horários: OpenStreetMap, mapa aberto feito por voluntários. Pode faltar academia ou horário; o Google Maps tem mais detalhes. "Aceita Wellhub" só aparece quando há confirmação.</p></section>';
@@ -2111,7 +2122,7 @@ function render(){
   try{mountMap()}catch(e){if(window.console)console.warn('mapa',e)}
 }
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='food-photo'&&e.target.files&&e.target.files[0]){estimate('',e.target.files[0]);return}
-  if(e.target&&e.target.id==='gym-ref'){if(e.target.value==='gps'){if(gpsHome())return;useGps();return}lsPut('ref',+e.target.value);UI.gym=0;render()}
+  if(e.target&&e.target.id==='gym-ref'){if(e.target.value==='gps'){if(gpsHome())return;useGps();return}lsPut('ref',+e.target.value);UI.gym=0;UI.gymAll=false;render()}
   if(e.target&&e.target.id==='imp-file'&&e.target.files&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}
   if(e.target&&e.target.id==='hx-sel'){UI.hx=e.target.value;render()}
   if(e.target&&e.target.id==='rem-hora'){(UI.rem||(UI.rem=remCfg())).hora=+e.target.value;UI.remMsg=''}});
@@ -2276,6 +2287,7 @@ document.addEventListener('click',function(ev){
   else if(a==='delyes'){delProfile()}
   else if(a==='startday'){UI.day=+v;UI.modal=null;startSession()}
   else if(a==='gym'){UI.gym=+v;render()}
+  else if(a==='gymall'){UI.gymAll=!UI.gymAll;render()}
   else if(a==='gps'){useGps()}
   else if(a==='export'){exportData()}
   else if(a==='impyes'){var raw=UI.imp;UI.imp=null;try{localStorage.setItem(LS,raw);location.reload()}catch(e){UI.err='Não consegui gravar o backup neste aparelho.';render()}}
