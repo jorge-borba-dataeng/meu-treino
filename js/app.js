@@ -141,7 +141,7 @@ X('canivete','Abdominal canivete (V-up)','abdomen','i','b',0,'vup','Deitado, sub
 X('dead-bug','Dead bug','abdomen','i','b',0,'deadbug','Deitado, braços para cima e joelhos a 90°. Estenda um braço e a perna oposta sem tirar a lombar do chão.'),
 X('abd-remador','Abdominal remador','abdomen','i','b',0,'tuck','Sentado e inclinado para trás. Traga os joelhos ao peito e estenda as pernas de novo sem apoiar os pés.')
 ];
-/* extras (js/ex-extra.js): entram nas buscas, trocas e variações; o gerador automático segue com o catálogo principal */
+/* extras (js/ex-extra.js): entram nas buscas, trocas, variações e no treino automático (ac e adv com cuidado no pick) */
 (window.MT_EX_EXTRA||[]).forEach(function(r){if(Array.isArray(r)&&r.length>7)EX.push(X(r[0],r[1],r[2],r[3],r[4],+r[5]||0,r[6],r[7],Object.assign({},r[8]||{},{x:1})))});
 var EXBY={};EX.forEach(function(e){if(!EXBY[e.id])EXBY[e.id]=e});
 var VAR={
@@ -728,13 +728,16 @@ var LIM={
 };
 var LIM_L=[['ombro','Ombro'],['joelho','Joelho'],['lombar','Lombar'],['punho','Punho']];
 var MAQ_RE=/máquina|polia|corda|cadeira|mesa|leg press|voador|crossover|smith|puxada|pulley|remada sentada|hack/i;
-function avoidSet(p){var o={};(p&&Array.isArray(p.lim)?p.lim:[]).forEach(function(k){(LIM[k]||[]).forEach(function(id){o[id]=1})});return o}
+function avoidSet(p){var o={},po={};(p&&Array.isArray(p.lim)?p.lim:[]).forEach(function(k){(LIM[k]||[]).forEach(function(id){o[id]=1;if(EXBY[id])po[EXBY[id].a]=1})});
+  EX.forEach(function(e){if(e.x&&po[e.a])o[e.id]=1});return o}
 function focoGroups(p){var o={};(p&&Array.isArray(p.foco)?p.foco:[]).forEach(function(k){(FOCO[k]||[]).forEach(function(g){o[g]=1})});return o}
 function pick(g,t,used,glob,mode,pref){
-  pref=pref||{};var av=EX.filter(function(e){return !e.x&&e.g===g&&RANK[e.r]<=RANK[mode]&&!used[e.id]&&!(pref.avoid&&pref.avoid[e.id])});
+  pref=pref||{};var av=EX.filter(function(e){return e.g===g&&RANK[e.r]<=RANK[mode]&&!used[e.id]&&!(pref.avoid&&pref.avoid[e.id])&&!e.na&&!(e.ac&&mode!=='g')&&!(e.adv&&pref.nivel!=='avc')});
   if(!av.length)return null;
   var sc=function(e){var m=MAQ_RE.test(e.n),s=(e.t===t?0:2)+(glob[e.id]?1:0);if(pref.maq==='maq'&&mode==='g'&&!m)s+=1.5;if(pref.maq==='livre'&&m)s+=1.5;if(pref.maq&&mode==='g'&&e.r==='b'&&e.t==='c')s+=1;return s};
-  av=av.map(function(e,i){return {e:e,i:i,s:sc(e)}}).sort(function(a,b){return a.s-b.s||a.i-b.i});
+  /* o primeiro composto de cada músculo no dia sai do catálogo principal (supino, agachamento, puxada...); o resto sorteia no catálogo todo */
+  var base=t==='c'&&g!=='cardio'&&!Object.keys(used).some(function(id){return EXBY[id]&&EXBY[id].g===g});
+  av=av.map(function(e,i){return {e:e,i:i,s:sc(e)+(base?(e.x?3:0)+i*0.04+Math.random()*0.3:Math.random()*0.9)}}).sort(function(a,b){return a.s-b.s||a.i-b.i});
   return av[0].e;
 }
 /* encaixa os grupos de foco: um exercício a mais nos dias que já treinam o grupo, ou no dia mais próximo */
@@ -760,7 +763,7 @@ function slotsFoco(split,fg,maxN){
 }
 function gen(p){
   var modeMap={gym:'g',home:'h',body:'b'},mode=modeMap[p.local]||'g';
-  var maxN={45:5,60:6,90:8}[p.tempo]||6,glob={},days=[],fg=focoGroups(p),pref={avoid:avoidSet(p),maq:p.maq||''};
+  var maxN={45:5,60:6,90:8}[p.tempo]||6,glob={},days=[],fg=focoGroups(p),pref={avoid:avoidSet(p),maq:p.maq||'',nivel:p.nivel||''};
   var split=SPLITS[p.dias]||SPLITS[3],slots=slotsFoco(split,fg,maxN);
   var cardio=p.cardio==='sim'||(p.cardio!=='nao'&&(p.obj==='emag'||p.obj==='saude'));
   split.forEach(function(d,i){

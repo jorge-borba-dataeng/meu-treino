@@ -22,6 +22,12 @@ EX.forEach((e) => { core[e.id] = e; });
 const SEM_ISO = new Set(['pallof', 'pallof-giro', 'inclinacao-lateral-halt', 'inclinacao-lateral-barra', 'inclinacao-lateral-polia', 'moinho-kb', 'abd-bola-joelhos']);
 const COM_ISO = new Set(['batida-pernas', 'aperto-isometrico', 'aperto-anilha']);
 
+// Para o treino automático: ac = pede acessório que nem todo mundo tem em casa (só entra no treino de academia);
+// adv = movimento avançado ou de salto (só entra para nível avançado). Nas listas, buscas e Variações aparecem sempre.
+const ACESS = /fita|suspens|bola|kettlebell|\(kb\)|elástico|landmine|anilha|caixa|corda naval|trenó/i;
+const AVANC = /parada de mão|guilhotina|explosiva|déficit|zercher|pistol|sissy|jefferson|salto|nórdica/i;
+// na = fica de fora do treino automático (antebraço, aperto, rotação de ombro): bom para escolher, ruim como sorteio.
+const SO_LISTA = /^(punho-|rolo-punho|aperto-|rotacao-)/;
 const erros = [];
 const ids = new Set();
 const out = [];
@@ -68,6 +74,9 @@ fs.readdirSync(dir).filter((f) => f.endsWith('.txt')).sort().forEach((arq) => {
       if (r === 'g' && /\bbarra\b/i.test(nome)) o.bar = 1;
       if (r === 'h') o.h = 1;
     }
+    if (r !== 'g' && (ACESS.test(nome + ' ' + dica) || /-kb\b|-kb-|elastico|bola|suspens/.test(id))) o.ac = 1;
+    if (SO_LISTA.test(id)) o.na = 1;
+    if (AVANC.test(nome) || /^salto|pistol|sissy|zercher|deficit|guilhotina/.test(id)) o.adv = 1;
     const row = [id, nome, g, t, r, f, b.a, dica];
     if (Object.keys(o).length) row.push(o);
     out.push(row);
