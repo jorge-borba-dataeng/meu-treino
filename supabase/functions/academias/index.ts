@@ -34,7 +34,7 @@ const json = (v: unknown, status: number, h: Record<string, string>) =>
 
 type Academia = {
   n: string; lat: number; lng: number; addr?: string; oh?: string; web?: string; osm: string
-  img?: string; foto?: string; logo?: 1; wd?: string; bwd?: string
+  img?: string; foto?: string; logo?: 1; wd?: string; bwd?: string; marca?: string
 }
 
 const limpa = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max) : '')
@@ -85,19 +85,50 @@ function converte(el: any): Academia | null {
     const wd = String(t.wikidata || '').trim(), bwd = String(t['brand:wikidata'] || '').trim()
     if (QID.test(wd)) a.wd = wd
     if (QID.test(bwd)) a.bwd = bwd
+    // Sem o código da marca no mapa: tenta o nome da rede (tag brand, ou o começo do nome antes de " - ").
+    else {
+      const m = limpa(t.brand || String(t.name || '').split(/\s[-–|]\s/)[0], 60)
+      if (m.length >= 3) a.marca = m
+    }
   }
   return a
 }
 
+const UA = { 'User-Agent': 'MeuTreino/1.0 (+https://github.com/jorge-borba-dataeng/meu-treino)' }
+const WD = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json'
+const ehAcademia = /academ|fitness|gin[aá]s|gym|muscula|crossfit|treino/i
+
+// Rede sem código no mapa: acha a marca pelo título exato do artigo na Wikipédia em português.
+// Só vale se o Wikidata descrever como academia/fitness e tiver logotipo (P154).
+async function marcasPorNome(lista: Academia[]): Promise<void> {
+  const nomes = [...new Set(lista.filter((a) => a.marca && !a.wd).map((a) => a.marca!))].slice(0, 50)
+  if (!nomes.length) return
+  try {
+    const r = await fetch(WD + '&props=claims|descriptions|sitelinks&languages=pt|en&sitefilter=ptwiki&sites=ptwiki&titles=' +
+      encodeURIComponent(nomes.join('|')), { headers: UA, signal: AbortSignal.timeout(5000) })
+    if (!r.ok) return
+    const d = await r.json()
+    const porTitulo = new Map<string, string>()
+    for (const [q, e] of Object.entries<any>(d?.entities || {})) {
+      if (!QID.test(q) || !e?.claims?.P154) continue
+      const desc = [e.descriptions?.pt?.value, e.descriptions?.en?.value].filter(Boolean).join(' ')
+      const tit = e.sitelinks?.ptwiki?.title
+      if (tit && ehAcademia.test(desc)) porTitulo.set(String(tit).toLowerCase(), q)
+    }
+    for (const a of lista) {
+      const q = a.marca && porTitulo.get(a.marca.toLowerCase())
+      if (q && !a.bwd) a.bwd = q
+    }
+  } catch { /* sem logotipo, segue a lista */ }
+}
+
 // Wikidata: foto do lugar (P18); para rede de academias, o logotipo da marca (P154). Uma consulta só, até 50 itens.
 async function fotosWikidata(lista: Academia[]): Promise<void> {
+  await marcasPorNome(lista)
   const ids = [...new Set(lista.flatMap((a) => [a.wd, a.bwd]).filter((x): x is string => !!x))].slice(0, 50)
   if (!ids.length) return
   try {
-    const r = await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&ids=' + ids.join('|'), {
-      headers: { 'User-Agent': 'MeuTreino/1.0 (+https://github.com/jorge-borba-dataeng/meu-treino)' },
-      signal: AbortSignal.timeout(5000),
-    })
+    const r = await fetch(WD + '&props=claims&ids=' + ids.join('|'), { headers: UA, signal: AbortSignal.timeout(5000) })
     if (!r.ok) return
     const d = await r.json()
     const prop = (q: string, p: string) => {
@@ -138,7 +169,7 @@ async function consulta(lat: number, lng: number): Promise<Academia[]> {
         return true
       })
       await fotosWikidata(lista)
-      for (const a of lista) { delete a.wd; delete a.bwd }
+      for (const a of lista) { delete a.wd; delete a.bwd; delete a.marca }
       return lista
     } catch (e) { ultimo = e }
   }
