@@ -13,6 +13,7 @@ const RAIO_M = 7000
 const SERVIDORES = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ]
 
@@ -158,7 +159,8 @@ async function consulta(lat: number, lng: number): Promise<Academia[]> {
         body: 'data=' + encodeURIComponent(q),
         signal: AbortSignal.timeout(12000),
       })
-      if (!r.ok) { ultimo = r.status; continue }
+      // No log vai só o servidor e o código de erro, nunca a localização.
+      if (!r.ok) { ultimo = r.status; console.warn('overpass falhou', new URL(url).host, r.status); continue }
       const d = await r.json()
       const vistos = new Set<string>()
       const lista = (d.elements || []).map(converte).filter((a: Academia | null): a is Academia => {
@@ -171,7 +173,7 @@ async function consulta(lat: number, lng: number): Promise<Academia[]> {
       await fotosWikidata(lista)
       for (const a of lista) { delete a.wd; delete a.bwd; delete a.marca }
       return lista
-    } catch (e) { ultimo = e }
+    } catch (e) { ultimo = e; console.warn('overpass falhou', new URL(url).host, e instanceof Error ? e.name : 'erro') }
   }
   throw new Error('overpass: ' + (typeof ultimo === 'number' ? ultimo : 'sem resposta'))
 }

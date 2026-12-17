@@ -1223,7 +1223,48 @@ function loadOsm(home){
     var it=r.data.items.filter(function(x){return x&&x.n&&isFinite(+x.lat)&&isFinite(+x.lng)}).slice(0,250);
     try{localStorage.setItem(OSMK,JSON.stringify({cell:cell,t:Date.now(),items:it}))}catch(e){}
     if(UI.osm&&UI.osm.cell===cell){UI.osm={cell:cell,items:it,st:'ok'};softRender()}
-  }).catch(function(){if(UI.osm&&UI.osm.cell===cell){UI.osm.st='err';UI.osm.t=Date.now();softRender()}});
+  }).catch(function(){
+    /* plano B: o celular pergunta direto ao OpenStreetMap, com a mesma área arredondada; nada é gravado */
+    osmDireto(+cc[0],+cc[1]).then(function(it){
+      try{localStorage.setItem(OSMK,JSON.stringify({cell:cell,t:Date.now(),items:it}))}catch(e){}
+      if(UI.osm&&UI.osm.cell===cell){UI.osm={cell:cell,items:it,st:'ok'};softRender()}
+    }).catch(function(){if(UI.osm&&UI.osm.cell===cell){UI.osm.st='err';UI.osm.t=Date.now();softRender()}});
+  });
+}
+var OSM_SERV=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+function osmLimpa(v,max){return typeof v==='string'?v.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,max):''}
+function osmFoto(t){
+  var nome='';
+  if(typeof t.wikimedia_commons==='string')nome=t.wikimedia_commons;
+  else if(typeof t.image==='string'){var m=/^https:\/\/commons\.wikimedia\.org\/wiki\/(File:[^?#]+)$/.exec(t.image);if(m){try{nome=decodeURIComponent(m[1])}catch(e){}}}
+  nome=osmLimpa(nome.replace(/^(File|Arquivo|Ficheiro):/i,'').replace(/_/g,' '),200);
+  if(!nome||/[\/#?|\[\]{}]/.test(nome)||!/\.(jpe?g|png|webp|gif|svg|tiff?)$/i.test(nome))return null;
+  var e=encodeURIComponent(nome.replace(/ /g,'_'));
+  return {img:'https://commons.wikimedia.org/wiki/Special:FilePath/'+e+'?width=160',foto:'https://commons.wikimedia.org/wiki/File:'+e};
+}
+function osmConv(el){
+  var t=el&&el.tags||{},n=osmLimpa(t.name||t.brand,80),lat=el.lat!=null?el.lat:el.center&&el.center.lat,lng=el.lon!=null?el.lon:el.center&&el.center.lon;
+  if(!n||typeof lat!=='number'||typeof lng!=='number')return null;
+  var rua=[osmLimpa(t['addr:street'],60),osmLimpa(t['addr:housenumber'],10)].filter(Boolean).join(', '),lugar=osmLimpa(t['addr:suburb']||t['addr:city'],40);
+  var a={n:n,lat:+lat.toFixed(6),lng:+lng.toFixed(6),osm:String(el.type||'n').charAt(0)+el.id},addr=[rua,lugar].filter(Boolean).join(' – ');
+  if(addr)a.addr=addr;var oh=osmLimpa(t.opening_hours,200);if(oh)a.oh=oh;
+  var web=osmLimpa(t.website||t['contact:website'],200);if(/^https:\/\/[^\s"'<>]+$/.test(web))a.web=web;
+  var f=osmFoto(t);if(f){a.img=f.img;a.foto=f.foto}
+  return a;
+}
+function osmDireto(lat,lng){
+  if(!isFinite(lat)||!isFinite(lng))return Promise.reject(new Error('local'));
+  var R=7000,q='[out:json][timeout:12];(nwr["leisure"="fitness_centre"](around:'+R+','+lat+','+lng+');nwr["leisure"="sports_centre"]["sport"~"fitness|crossfit|gym|weightlifting"](around:'+R+','+lat+','+lng+'););out center tags 200;';
+  var i=0;
+  function tenta(){
+    if(i>=OSM_SERV.length)return Promise.reject(new Error('overpass'));
+    var url=OSM_SERV[i++],ctl=window.AbortController?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort()},15000):0;
+    return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctl?ctl.signal:undefined,referrerPolicy:'no-referrer',credentials:'omit'})
+      .then(function(r){clearTimeout(tm);if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(d){var vis={};return (d&&Array.isArray(d.elements)?d.elements:[]).map(osmConv).filter(function(a){if(!a)return false;var k=a.n.toLowerCase()+'|'+a.lat.toFixed(3)+'|'+a.lng.toFixed(3);if(vis[k])return false;vis[k]=1;return true}).slice(0,250)})
+      .catch(function(){clearTimeout(tm);return tenta()});
+  }
+  return tenta();
 }
 /* horário no formato do OpenStreetMap (ex.: "Mo-Fr 06:00-22:00; Sa 08:00-12:00") */
 var OHD=['Mo','Tu','We','Th','Fr','Sa','Su'],OHN=['seg','ter','qua','qui','sex','sáb','dom'];
@@ -1322,7 +1363,7 @@ function viewGyms(){
     (resto>0?'<button class="btn" data-a="gymall">Ver mais '+resto+' academia'+(resto>1?'s':'')+'</button>':(all_&&rows.length>GVIS?'<button class="btn" data-a="gymall">Mostrar menos</button>':''))+'</div>';
   var legend='<div class="row wrap xs mut" style="gap:12px"><span><i class="lg sim"></i> aceita Wellhub</span><span><i class="lg q"></i> confirmar no app</span><span><i class="lg nao"></i> não aceita</span><span><i class="lg me"></i> você</span></div>';
   return h+legend+det+list+
-    '<p class="xs mut">Dados de academias e horários: OpenStreetMap, mapa aberto feito por voluntários. Pode faltar academia ou horário; o Google Maps tem mais detalhes. "Aceita Wellhub" só aparece quando há confirmação.</p></section>';
+    '<p class="xs mut">Dados de academias e horários: OpenStreetMap, mapa aberto feito por voluntários. A busca manda só a região arredondada (cerca de 1 km), e nada fica gravado. Pode faltar academia ou horário; o Google Maps tem mais detalhes. "Aceita Wellhub" só aparece quando há confirmação.</p></section>';
 }
 /* o mapa (Leaflet) vive fora da tela redesenhada e é encaixado no lugar a cada render */
 var GMAP={el:null,map:null,lay:null,key:'',home:''};
