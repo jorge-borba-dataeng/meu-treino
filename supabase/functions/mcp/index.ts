@@ -11,7 +11,7 @@ import { withOAuthProtectedResource, withSupabase } from 'npm:@supabase/server@1
 import { z } from 'npm:zod@^4.3.6'
 import catalogo from '../_shared/exercicios.json' with { type: 'json' }
 
-type Exercicio = { id: string; nome: string; grupo: string; tipo: string; equipamento: string; medida: string; dica: string; extra?: boolean }
+type Exercicio = { id: string; nome: string; grupo: string; tipo: string; equipamento: string; medida: string; dica?: string; extra?: boolean }
 const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const EX: Exercicio[] = catalogo.exercicios
 const EX_IDS = new Set(EX.map((e) => e.id))

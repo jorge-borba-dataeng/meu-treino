@@ -20,9 +20,9 @@ const saida = {
     tipo: e.t === 'c' ? 'composto' : 'isolado',
     equipamento: equip[e.r],
     medida: e.cardio ? 'minutos' : e.iso ? 'segundos' : 'repetições',
-    dica: e.dica,
-    ...(e.x ? { extra: true } : {}),
+    // extras vão sem dica para o conector ficar leve; o app mostra a dica de todos
+    ...(e.x ? { extra: true } : { dica: e.dica }),
   })),
 };
-fs.writeFileSync(path.join(raiz, 'supabase/functions/_shared/exercicios.json'), JSON.stringify(saida, null, 1) + '\n');
+fs.writeFileSync(path.join(raiz, 'supabase/functions/_shared/exercicios.json'), JSON.stringify(saida) + '\n');
 console.log(saida.exercicios.length + ' exercícios, ' + Object.keys(GL).length + ' grupos');
