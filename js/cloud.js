@@ -136,8 +136,13 @@ function create(sb,uid){
     uid:uid,
     doc:doc,
     refresh:refreshAll,
-    /* histórico dos 3 últimos treinos montados (por perfil) */
-    registrarTreino:function(perfil,origem,plano){return sb.rpc('registrar_treino',{p_perfil:perfil,p_origem:origem,p_plano:plano}).then(function(r){if(r.error)throw r.error;return r.data})},
+    /* histórico dos treinos e dietas montados: o atual e os 5 anteriores (por perfil).
+       de = id da versão anterior que a pessoa trouxe de volta (sai da lista e volta ao topo) */
+    registrarTreino:function(perfil,origem,plano,de){var a={p_perfil:perfil,p_origem:origem,p_plano:plano};if(de)a.p_de=de;return sb.rpc('registrar_treino',a).then(function(r){if(r.error)throw r.error;return r.data})},
+    registrarDieta:function(perfil,origem,dieta,de){var a={p_perfil:perfil,p_origem:origem,p_dieta:dieta};if(de)a.p_de=de;return sb.rpc('registrar_dieta',a).then(function(r){if(r.error)throw r.error;return r.data})},
+    /* só lê quando a pessoa abre a lista; 6 linhas no máximo */
+    listarTreinos:function(perfil){return sb.from('workout_plans').select('id,origem,plano,criado_em').eq('perfil',perfil).order('criado_em',{ascending:false}).limit(6).then(function(r){if(r.error)throw r.error;return r.data||[]})},
+    listarDietas:function(perfil){return sb.from('diet_plans').select('id,origem,dieta,criado_em').eq('perfil',perfil).order('criado_em',{ascending:false}).limit(6).then(function(r){if(r.error)throw r.error;return r.data||[]})},
     /* troca as sessões de um perfil na nuvem pelas deste aparelho */
     substituirSessoes:function(perfil,recs){
       return sb.from('sessions').delete().eq('perfil',perfil).then(function(r){

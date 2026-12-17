@@ -432,3 +432,15 @@ label input,label select,label textarea{color:var(--fg)}
 .wzbar{display:flex;gap:6px;margin-bottom:12px}
 .wzbar i{flex:1;height:5px;background:var(--card2)}.wzbar i.on{background:var(--grad)}
 .pfwiz:not(.s2) .pfs2,.pfwiz.s2 .pfs1{display:none!important}
+
+/* ---------- Treinos e dietas anteriores ---------- */
+.hentry{gap:8px}
+.hentry.cur{border-color:color-mix(in srgb,var(--ac) 40%,var(--bd));background:linear-gradient(135deg,var(--soft),var(--card) 75%)}
+.hbadge{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--grad);color:#fff}
+.hhead{display:flex;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.hchev{transition:transform .2s}
+.hchev.up{transform:rotate(90deg)}
+.hbody{gap:8px;padding:10px 12px;border-radius:14px;background:var(--card2)}
+.hday{gap:2px}
+.hask{gap:8px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);background:var(--soft)}
+.hok{color:var(--ok,#2fbf71);font-weight:600}

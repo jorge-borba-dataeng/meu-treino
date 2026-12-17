@@ -577,8 +577,63 @@ function putMeta(){lsPut('meta',S.meta);dirty('meta')}
 window.addEventListener('online',function(){if(S.cloud&&UI.sync==='off')retrySync();else flushSoon(0)});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'){clearTimeout(flT);flush();return}if(S.cloud&&UI.sync==='off')retrySync();else flushSoon(0)});
 function savePlan(orig){orig=orig||'manual';S.plan.updatedAt=Date.now();S.plan.by=orig;W('plan',S.plan);regPlan(orig)}
-/* histórico na nuvem dos 3 últimos treinos montados (edições seguidas contam como um só) */
-function regPlan(orig){if(!S.cloud||!S.C||!S.plan)return;var c=S.cloud,pid=S.pid,pl=JSON.parse(JSON.stringify(S.plan));wq=wq.then(function(){return c.registrarTreino(pid,orig,pl)}).catch(function(){})}
+/* histórico dos treinos e dietas montados: o atual e os 5 anteriores (edições seguidas contam como um só).
+   Fica neste aparelho (funciona sem internet e sem conta) e, com conta, também na nuvem.
+   de = id na nuvem da versão anterior que a pessoa trouxe de volta */
+function regPlan(orig,de){if(!S.plan)return;hPush('tr',S.plan,orig);if(!S.cloud||!S.C)return;var c=S.cloud,pid=S.pid,pl=JSON.parse(JSON.stringify(S.plan));wq=wq.then(function(){return c.registrarTreino(pid,orig,pl,de)}).catch(function(){})}
+function regDiet(orig,de){var dt=S.nut&&S.nut.diet;if(!dt)return;hPush('dt',dt,orig);if(!S.cloud||!S.C||!S.cloud.registrarDieta)return;var c=S.cloud,pid=S.pid,dd=JSON.parse(JSON.stringify(dt));wq=wq.then(function(){return c.registrarDieta(pid,orig,dd,de)}).catch(function(){})}
+var HMAX=6;
+function hKey(k){return (k==='dt'?'hd:':'hp:')+S.pid}
+function hSig(k,o){try{var n=k==='dt'?normDiet(o):normPlan(o);if(!n)return '';return JSON.stringify(k==='dt'?[n.title,n.note||'',n.variants,n.goals||null]:[n.title,n.days])}catch(e){return ''}}
+function hHash(str){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function hGet(k){var o=lsAll()[hKey(k)];if(!o||!Array.isArray(o.l)||(o.u||'')!==(S.uid||''))return [];return o.l.filter(function(e){return e&&e.d&&typeof e.s==='string'})}
+function hPut(k,l){lsPut(hKey(k),{u:S.uid||'',l:l.slice(0,HMAX)})}
+function hPush(k,obj,orig){if(!obj)return;var l=hGet(k),sg=hSig(k,obj),f=l[0],now=Date.now();if(!sg||(f&&f.s===sg))return;
+  if(f&&orig==='manual'&&f.o==='manual'&&now-f.t<72e5)l.shift();
+  l=l.filter(function(e){return e.s!==sg});l.unshift({t:now,o:orig||'app',s:sg,d:JSON.parse(JSON.stringify(obj))});hPut(k,l)}
+/* lista para a tela: a versão atual primeiro, depois as anteriores sem repetir */
+function hList(k){var cur=k==='dt'?(S.nut&&S.nut.diet):S.plan,cs=cur?hSig(k,cur):'',seen={},l=[];if(cs)seen[cs]=1;
+  hGet(k).forEach(function(e){if(!seen[e.s]){seen[e.s]=1;e.h=hHash(e.s);l.push(e)}});return {cur:cur,ce:cs?hGet(k).filter(function(e){return e.s===cs})[0]:null,l:l.slice(0,HMAX-1)}}
+/* junta a lista da nuvem com versões feitas sem internet que ainda não subiram */
+function hMerge(k,rows){var norm=k==='dt'?normDiet:normPlan,cl=[];
+  (rows||[]).forEach(function(r){var d=norm(k==='dt'?r.dieta:r.plano);if(d)cl.push({id:r.id,t:Date.parse(r.criado_em)||0,o:r.origem,s:hSig(k,d),d:d})});
+  var top=cl.length?cl[0].t:0,have={};cl.forEach(function(e){have[e.s]=1});
+  hGet(k).forEach(function(e){if(!have[e.s]&&e.t>top){have[e.s]=1;cl.push(e)}});
+  cl.sort(function(a,b){return b.t-a.t});hPut(k,cl)}
+function hLoad(k){var m=UI.modal,c=S.cloud;if(!c||!S.C||!c.listarTreinos||!navigator.onLine){m.busy=false;m.off=!!S.cloud;return}
+  var pid=S.pid;m.busy=true;(k==='dt'?c.listarDietas(pid):c.listarTreinos(pid)).then(function(rows){if(pid!==S.pid)return;hMerge(k,rows);var mm=UI.modal;if(mm&&mm.t==='hist'&&mm.k===k){mm.busy=false;mm.off=false;render()}})
+  .catch(function(){var mm=UI.modal;if(mm&&mm.t==='hist'&&mm.k===k){mm.busy=false;mm.off=true;render()}})}
+function hOrig(o){return o==='claude'?(S.sample?'Pelo Claude':'Pela sua IA'):o==='manual'?'Editado por você':o==='restaurado'?'Trazido de volta':'Montado pelo app'}
+function hWhen(t){if(!t)return '';try{var d=new Date(t);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function dietKcal(d){var v=d.variants[0];return v?v.meals.reduce(function(a,m){return a+m.items.reduce(function(b,x){return b+(+x.k||0)},0)},0):0}
+function hSum(k,d){if(k==='dt')return fmt(dietKcal(d))+' kcal'+(d.variants.length>1?' · '+d.variants.length+' opções':'');
+  return d.days.length+(d.days.length===1?' treino':' treinos')+' ('+d.days.map(function(x){return x.name}).join(', ')+')'}
+function hBody(k,d){if(k==='dt')return d.variants.map(function(v){return '<div class="col hday"><b class="sm">'+esc(v.name)+'</b>'+v.meals.map(function(m){return '<span class="xs mut">'+(m.time?esc(m.time)+' · ':'')+esc(m.name)+': '+esc(m.items.map(function(x){return x.n}).join(', '))+'</span>'}).join('')+'</div>'}).join('');
+  return d.days.map(function(x){return '<div class="col hday"><b class="sm">Treino '+esc(x.name)+' · '+esc(x.title)+'</b><span class="xs mut">'+esc(x.items.map(function(it){return rx(it).n}).join(', '))+'</span></div>'}).join('')}
+function histHTML(m){
+  var k=m.k,tr=k!=='dt',H=hList(k),h='<div class="col"><div class="row between"><h2>'+(tr?'Treinos anteriores':'Dietas anteriores')+'</h2><button class="btn sm" data-a="close">Fechar</button></div>'+
+    '<p class="sm mut">O app guarda '+(tr?'o treino atual e os 5 anteriores':'a dieta atual e as 5 anteriores')+'. Se trocou sem querer, é só voltar para o anterior.</p>';
+  if(m.msg)h+='<p class="sm hok">'+esc(m.msg)+'</p>';
+  if(H.cur)h+='<div class="card col hentry cur"><div class="row between"><b>'+esc(H.cur.title)+'</b><span class="hbadge">Atual</span></div><span class="xs mut">'+esc(hSum(k,H.cur))+(H.ce?' · '+esc(hOrig(H.ce.o))+' · '+esc(hWhen(H.ce.t)):'')+'</span></div>';
+  if(m.busy&&!H.l.length)h+='<p class="sm mut">Buscando as versões anteriores…</p>';
+  else if(!H.l.length)h+='<p class="sm mut">Ainda não há '+(tr?'treino anterior':'dieta anterior')+'. Quando você trocar, '+(tr?'o que está agora aparece':'a que está agora aparece')+' aqui.</p>';
+  H.l.forEach(function(e){var op=m.open===e.h,ask=m.ask===e.h;
+    h+='<div class="card col hentry"><button class="hhead" data-a="histver" data-v="'+e.h+'"><span class="grow"><b>'+esc(e.d.title)+'</b><br><span class="xs mut">'+esc(hWhen(e.t))+' · '+esc(hOrig(e.o))+' · '+esc(hSum(k,e.d))+'</span></span><span class="chev hchev'+(op?' up':'')+'" aria-hidden="true">›</span></button>'+
+      (op?'<div class="col hbody">'+hBody(k,e.d)+'</div>':'')+
+      (ask?'<div class="col hask"><p class="sm">'+(tr?'Trocar o treino atual por este? O atual continua nesta lista.':'Trocar a dieta atual por esta? A atual continua nesta lista. O que você já registrou de refeições e água não muda.')+'</p><div class="row wrap"><button class="btn pri sm" data-a="histok" data-v="'+e.h+'">Trocar</button><button class="btn sm" data-a="histno">Cancelar</button></div></div>'
+        :'<div class="row wrap"><button class="btn sm" data-a="histuse" data-v="'+e.h+'">'+(tr?'Usar este treino':'Usar esta dieta')+'</button></div>')+
+    '</div>'});
+  if(m.off)h+='<p class="xs mut">Sem conexão com a nuvem agora: mostrando o que ficou salvo neste aparelho.</p>';
+  return h+'</div>';
+}
+function hRestore(k,hh){var H=hList(k),e=H.l.filter(function(x){return x.h===hh})[0];if(!e)return false;
+  var l=hGet(k),cur=H.cur;
+  if(cur&&!l.some(function(x){return x.s===hSig(k,cur)})){l.unshift({t:Date.now()-1,o:cur.by==='claude'?'claude':cur.by==='manual'?'manual':'app',s:hSig(k,cur),d:JSON.parse(JSON.stringify(cur))})}
+  hPut(k,l.filter(function(x){return x.s!==e.s}));
+  var d=JSON.parse(JSON.stringify(e.d));
+  if(k==='dt'){var nd=normDiet(d);if(!nd)return false;nd.updatedAt=Date.now();S.nut.diet=nd;if(nd.goals)S.nut.goals=nd.goals;UI.dv=0;saveNut();regDiet('restaurado',e.id)}
+  else{var np=normPlan(d);if(!np)return false;np.updatedAt=Date.now();S.plan=np;UI.day=0;W('plan',S.plan);regPlan('restaurado',e.id)}
+  return true}
 
 /* ---------- Plano ---------- */
 function normItem(it){
@@ -836,7 +891,7 @@ function qzSave(m){
   else{p.ref=clamp(+a.ref||4,3,6);p.rest=a.rest.filter(function(x){return REST_L.some(function(r){return r[0]===x})});p.econ=!!+a.econ;p.ajd=1}
   S.profile=p;W('prof',p);
   if(m.k==='tr'){S.plan=gen(p);UI.day=0;savePlan('app')}
-  else{var gd=dietGen();if(gd){S.nut.diet=gd;UI.dv=0;UI.dopen=true;saveNut()}}
+  else{var gd=dietGen();if(gd){S.nut.diet=gd;UI.dv=0;UI.dopen=true;saveNut();regDiet('app')}}
 }
 function viewProfile(){
   var p=S.profile||{sexo:'M',peso:75,alt:175,obj:'hip',nivel:'ini',dias:3,tempo:60,local:'gym'};
@@ -1290,12 +1345,12 @@ function viewPlan(){
     var r=rx(it);
     return '<button class="card ex" data-a="open" data-v="'+i+'"><span class="thumb">'+figSVG(r.a)+'</span><span class="grow"><span class="nm">'+esc(r.n)+'</span><br><span class="sm mut">'+it.sets+' × '+esc(it.reps)+' · '+it.rest+'s'+(wTxt(r,it)?' · '+esc(wTxt(r,it)):'')+'</span></span></button>';
   }).join('')+'</div>'+
-  '<div class="row wrap"><button class="btn sm" data-a="addmodal">+ Adicionar exercício</button>'+(S.sample?'<button class="btn sm" data-a="tab" data-v="claude">'+askAI()+'</button>':'')+'</div>'+
+  '<div class="row wrap"><button class="btn sm" data-a="addmodal">+ Adicionar exercício</button><button class="btn sm" data-a="histopen" data-v="tr">Treinos anteriores</button>'+(S.sample?'<button class="btn sm" data-a="tab" data-v="claude">'+askAI()+'</button>':'')+'</div>'+
   (UI.err?'<p class="sm" style="color:var(--warn)">'+esc(UI.err)+'</p>':'')+
   '</div>';
 }
 function viewEmpty(){
-  return '<div class="col"><h1>Sem treino ainda</h1><p class="mut">Seu perfil está salvo, mas não há plano. Gere um a partir do perfil ou peça '+(S.sample?'ao Claude':'à sua IA')+'.</p>'+fitCard('tr')+'<button class="btn pri lg" data-a="regen">Gerar plano pelo perfil</button><button class="btn lg" data-a="tab" data-v="claude">'+askAI()+'</button></div>';
+  return '<div class="col"><h1>Sem treino ainda</h1><p class="mut">Seu perfil está salvo, mas não há plano. Gere um a partir do perfil ou peça '+(S.sample?'ao Claude':'à sua IA')+'.</p>'+fitCard('tr')+'<button class="btn pri lg" data-a="regen">Gerar plano pelo perfil</button><button class="btn lg" data-a="tab" data-v="claude">'+askAI()+'</button>'+(hGet('tr').length||S.cloud?'<button class="btn lg" data-a="histopen" data-v="tr">Treinos anteriores</button>':'')+'</div>';
 }
 function fmtD(t){try{return new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}catch(e){return ''}}
 function viewHist(){
@@ -1434,7 +1489,7 @@ function dietHint(mk){var gs=dietMealsFor(mk);if(!gs.length)return '';
   return '<p class="sm mut dhint">Na sua dieta: '+its.join(', ')+'</p>'}
 function dietCard(){
   var dt=S.nut.diet;
-  if(!dt)return '<div class="card col"><b>Monte sua dieta</b><p class="sm mut">O app monta um cardápio com as metas do seu perfil e alimentos do dia a dia, com opção para dia de treino e de descanso. Funciona sem internet e sem IA. Se a sua IA estiver conectada, peça a dieta a ela.</p><button class="btn pri" data-a="'+(qzDone('dt')?'gendiet':'qzopen')+'" data-v="dt">Montar minha dieta</button>'+(S.sample?'<button class="btn" data-a="askdiet">Pedir ao Claude</button>':'')+'</div>';
+  if(!dt)return '<div class="card col"><b>Monte sua dieta</b><p class="sm mut">O app monta um cardápio com as metas do seu perfil e alimentos do dia a dia, com opção para dia de treino e de descanso. Funciona sem internet e sem IA. Se a sua IA estiver conectada, peça a dieta a ela.</p><button class="btn pri" data-a="'+(qzDone('dt')?'gendiet':'qzopen')+'" data-v="dt">Montar minha dieta</button>'+(S.sample?'<button class="btn" data-a="askdiet">Pedir ao Claude</button>':'')+(hGet('dt').length||S.cloud?'<button class="btn" data-a="histopen" data-v="dt">Dietas anteriores</button>':'')+'</div>';
   var vi=Math.min(UI.dv||0,dt.variants.length-1),V=dt.variants[vi],vk=V.meals.reduce(function(a,m){return a+m.items.reduce(function(b,x){return b+x.k},0)},0);
   return '<div class="card col dcard"><div class="row between"><span class="kl">'+(dt.by==='claude'?(S.sample?'Dieta do Claude':'Dieta da sua IA'):'Sua dieta')+'</span><span class="sm mut">'+fmt(vk)+' kcal</span></div><b>'+esc(dt.title)+'</b>'+
   (dt.variants.length>1?'<div class="chips">'+dt.variants.map(function(v,i){return '<button class="chip'+(i===vi?' on':'')+'" data-a="dvar" data-v="'+i+'">'+esc(v.name)+'</button>'}).join('')+'</div>':'')+
@@ -1443,7 +1498,7 @@ function dietCard(){
     m.items.map(function(x){return '<div class="row between ditem"><span class="sm">'+esc(x.n)+(x.q?' <span class="mut">('+esc(x.q)+')</span>':'')+'</span><span class="xs mut">'+fmt(x.k)+'</span></div>'}).join('')+
     '<button class="btn sm" data-a="regmeal" data-v="'+mi+'">Registrar esta refeição</button></div>'}).join('')+
   (dt.note?'<p class="xs mut">'+esc(dt.note)+'</p>':'')+
-  '<div class="row wrap"><button class="btn sm" data-a="gendiet">Remontar pelo app</button>'+(S.sample?'<button class="btn sm" data-a="askdiet">Pedir ajuste ao Claude</button>':'')+'</div></details></div>';
+  '<div class="row wrap"><button class="btn sm" data-a="gendiet">Remontar pelo app</button>'+(S.sample?'<button class="btn sm" data-a="askdiet">Pedir ajuste ao Claude</button>':'')+'</div></details><div class="row wrap"><button class="btn sm" data-a="histopen" data-v="dt">Dietas anteriores</button></div></div>';
 }
 /* ---------- Dieta automática: sem IA, a partir das metas do perfil e da lista de alimentos ---------- */
 function food(n){for(var i=0;i<FOODS.length;i++)if(FOODS[i][0]===n)return FOODS[i];return null}
@@ -1653,6 +1708,7 @@ function modalHTML(){
   var m=UI.modal;if(!m)return '';
   if(m.t==='plus')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Registrar">'+plusModal()+'</div></div>';
   if(m.t==='aiadj')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Ajustar com a sua IA">'+aiAdjModal()+'</div></div>';
+  if(m.t==='hist')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(m.k==='dt'?'Dietas anteriores':'Treinos anteriores')+'">'+histHTML(m)+'</div></div>';
   if(m.t==='qz')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+QZ[m.k].t+'">'+qzHTML(m)+'</div></div>';
   var d=S.plan&&planDay(),h='';
   if(m.t==='ex'){
@@ -2007,7 +2063,7 @@ function ask(msg){
     }
     if(res&&res.diet){
       var nd2=normDiet(Object.assign({},res.diet,{by:'claude',updatedAt:Date.now()}));
-      if(nd2){S.nut.diet=nd2;UI.dv=0;if(nd2.goals)S.nut.goals=nd2.goals;saveNut();dapplied=true}
+      if(nd2){S.nut.diet=nd2;UI.dv=0;if(nd2.goals)S.nut.goals=nd2.goals;saveNut();regDiet('claude');dapplied=true}
       else reply+='\n\n(A dieta que veio estava incompleta, então não alterei nada.)';
     }
     c.turns.push({role:'assistant',content:reply+(applied?'\n\n✓ Plano atualizado. Veja na aba Treino.':'')+(dapplied?'\n\n✓ Dieta atualizada. Veja na aba Dieta.':'')});
@@ -2052,6 +2108,11 @@ document.addEventListener('click',function(ev){
   else if(a==='back'){var bk=(UI.back||[]).shift();if(!bk||bk===UI.tab)bk='inicio';UI.tab=bk;UI.err='';UI.pf=null;UI.pfBad=null;render();window.scrollTo(0,0)}
   else if(a==='plus'){UI.modal={t:'plus'};render()}
   else if(a==='aiadj'){UI.err='';UI.modal={t:'aiadj'};render()}
+  else if(a==='histopen'){var hk=v==='dt'?'dt':'tr';if(hk==='dt'&&!S.nut)return;UI.modal={t:'hist',k:hk};hLoad(hk);render()}
+  else if(a==='histver'){if(!UI.modal||UI.modal.t!=='hist')return;UI.modal.open=UI.modal.open===v?null:v;render()}
+  else if(a==='histuse'){if(!UI.modal||UI.modal.t!=='hist')return;UI.modal.ask=v;UI.modal.msg='';render()}
+  else if(a==='histno'){if(!UI.modal||UI.modal.t!=='hist')return;UI.modal.ask=null;render()}
+  else if(a==='histok'){var hm=UI.modal;if(!hm||hm.t!=='hist')return;var hok=hRestore(hm.k,v);hm.ask=null;hm.open=null;hm.msg=hok?(hm.k==='dt'?'Pronto, essa dieta voltou a ser a atual. A anterior ficou na lista.':'Pronto, esse treino voltou a ser o atual. O anterior ficou na lista.'):'Não consegui trocar. Tente de novo.';render()}
   else if(a==='theme'){if(window.MTTheme)MTTheme.set(v);document.querySelectorAll('[data-a="theme"]').forEach(function(b){var on=b.getAttribute('data-v')===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))})}
   else if(a==='pfstep'){UI.pfStep=+v;var wz=$('.pfwiz');if(wz){wz.classList.toggle('s2',UI.pfStep===2)}window.scrollTo(0,0)}
   else if(a==='copyreq'){var rq=aiReq(),dq=function(){UI.reqCopied=true;render();setTimeout(function(){UI.reqCopied=false;if(UI.modal&&UI.modal.t==='aiadj')render()},2500)};
@@ -2093,7 +2154,7 @@ document.addEventListener('click',function(ev){
   else if(a==='greset'){S.nut.goals=null;saveNut();UI.modal=null;render()}
   else if(a==='dvar'){UI.dv=+v;render()}
   else if(a==='moreopen'){UI.moreOpen=!UI.moreOpen;return}
-  else if(a==='gendiet'){var gd=dietGen();if(gd){S.nut.diet=gd;UI.dv=0;saveNut()}render()}
+  else if(a==='gendiet'){var gd=dietGen();if(gd){S.nut.diet=gd;UI.dv=0;saveNut();regDiet('app')}render()}
   else if(a==='regmeal'){var dt2=S.nut.diet,V2=dt2&&dt2.variants[Math.min(UI.dv||0,dt2.variants.length-1)],mm=V2&&V2.meals[+v];if(mm){var rk=dkey(UI.nd),mk2=mealKey(mm.name);mm.items.forEach(function(x){addItem(rk,mk2,{n:x.n,q:x.q,k:x.k,p:x.p,c:x.c,f:x.f})});render()}}
   else if(a==='askdiet'){UI.tab='claude';UI.chat.text=S.nut.diet?'Ajuste a dieta: ':'Monte uma dieta para o meu objetivo, com um plano para dia de treino e outro para dia de descanso.';render();window.scrollTo(0,0)}
   else if(a==='time'){UI.modal={t:'time',x:20};render()}
@@ -2142,7 +2203,7 @@ document.addEventListener('click',function(ev){
     UI.pf=null;UI.pfBad=null;UI.pfStep=1;
     UI.err='';S.profile=p;W('prof',p);logWeight(p.peso);
     var mp=S.meta.profiles.filter(function(x){return x.id===S.pid})[0];if(mp&&mp.name!==p.nome){mp.name=p.nome;putMeta()}
-    if(D.gen==='1'||!S.plan){S.plan=gen(p);UI.day=0;savePlan('app');if(S.nut&&S.nut.diet&&S.nut.diet.by==='app'){var gd2=dietGen();if(gd2){S.nut.diet=gd2;UI.dv=0;saveNut()}}}
+    if(D.gen==='1'||!S.plan){S.plan=gen(p);UI.day=0;savePlan('app');if(S.nut&&S.nut.diet&&S.nut.diet.by==='app'){var gd2=dietGen();if(gd2){S.nut.diet=gd2;UI.dv=0;saveNut();regDiet('app')}}}
     UI.tab=wasFirst?'treino':'inicio';render();window.scrollTo(0,0);
   }
   else if(a==='wtadd'){
@@ -2231,10 +2292,10 @@ function subscribe(){
   unsubs.push(C.doc('wt_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('wt_'+pid))return;if(sn.exists){S.wt=normWt(sn.data());lsPut('wt:'+pid,sn.data())}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='inicio'||UI.tab==='perfil'))render()},er));
   unsubs.push(C.doc('plan_'+pid).onSnapshot(function(sn){
     if(!ok()||isDirty('plan_'+pid))return;
-    if(sn.exists){var np=normPlan(sn.data());if(np){S.plan=np;lsPut('plan:'+pid,sn.data());UI.day=Math.min(UI.day,np.days.length-1)}}
+    if(sn.exists){var np=normPlan(sn.data());if(np){S.plan=np;lsPut('plan:'+pid,sn.data());UI.day=Math.min(UI.day,np.days.length-1);hPush('tr',np,np.by||'app')}}
     if(!UI.session&&!UI.rest&&!UI.modal)render();
   },er));
-  unsubs.push(C.doc('nut_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('nut_'+pid))return;if(sn.exists){S.nut=normNut(sn.data());lsPut('nut:'+pid,sn.data())}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='dieta'||UI.tab==='inicio'))render()},er));
+  unsubs.push(C.doc('nut_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('nut_'+pid))return;if(sn.exists){S.nut=normNut(sn.data());lsPut('nut:'+pid,sn.data());if(S.nut.diet)hPush('dt',S.nut.diet,S.nut.diet.by||'app')}if(!UI.session&&!UI.rest&&!UI.modal&&(UI.tab==='dieta'||UI.tab==='inicio'))render()},er));
   unsubs.push(C.doc('last_'+pid).onSnapshot(function(sn){if(!ok()||isDirty('last_'+pid))return;if(sn.exists){S.last=sn.data()||{};lsPut('last:'+pid,S.last);if(ensureHist())W('last',S.last)}},er));
   unsubs.push(C.doc('hist_'+pid).collection('items').orderBy('d','desc').limit(30).onSnapshot(function(q){
     if(!ok())return;
@@ -2255,7 +2316,7 @@ function switchTo(id){
 function delProfile(){
   var id=S.pid,ids=S.sesIds.slice();
   if(S.C&&S.cloud){var cl=S.cloud;wq=wq.then(function(){return cl.apagarPerfil(id)}).catch(fail)}
-  ['prof:','plan:','last:','hist:','nut:','wt:'].forEach(function(k){var o=lsAll();delete o[k+id];try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}});
+  ['prof:','plan:','last:','hist:','nut:','wt:','hp:','hd:'].forEach(function(k){var o=lsAll();delete o[k+id];try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}});
   var oq=outGet();['prof','plan','last','nut','wt'].forEach(function(k){delete oq.docs[k+'_'+id]});oq.ses=oq.ses.filter(function(x){return x.pid!==id});outPut(oq);
   S.meta.profiles=S.meta.profiles.filter(function(x){return x.id!==id});
   if(!S.meta.profiles.length)S.meta.profiles=[{id:'p'+Date.now().toString(36),name:''}];
@@ -2311,6 +2372,8 @@ function uploadLocal(c){
     if(Array.isArray(h)&&h.length)jobs.push(function(){return c.substituirSessoes(p.id,h)});
     var pl=normPlan(o['plan:'+p.id]||(lg?o['plan/current']:null));
     if(pl)jobs.push(function(){return c.registrarTreino(p.id,pl.by==='claude'?'claude':'app',pl).catch(function(){})});
+    var nt=o['nut:'+p.id],dt0=nt&&nt.diet?normDiet(nt.diet):null;
+    if(dt0&&c.registrarDieta)jobs.push(function(){return c.registrarDieta(p.id,dt0.by==='claude'?'claude':'app',dt0).catch(function(){})});
   });
   jobs.push(function(){return c.doc('meta').set(m)});
   return jobs.reduce(function(pr,f){return pr.then(f)},Promise.resolve());

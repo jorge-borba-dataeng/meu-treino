@@ -124,13 +124,13 @@ Deno.serve(
 
         server.registerTool('ultimos_treinos', {
           title: 'Últimos treinos',
-          description: 'Lista os 3 últimos treinos montados (na mão, pelo app ou por uma IA), do mais novo para o mais antigo.',
+          description: 'Lista os treinos montados guardados: o atual e os 5 anteriores (na mão, pelo app, por uma IA ou trazidos de volta), do mais novo para o mais antigo.',
           inputSchema: z.object({ perfil: Perfil }),
           annotations: { readOnlyHint: true },
         }, async ({ perfil }) => {
           const { data, error } = await supabase.from('workout_plans')
             .select('id, origem, titulo, plano, observacao, criado_em').eq('perfil', await perfilDe(perfil))
-            .order('criado_em', { ascending: false }).limit(3)
+            .order('criado_em', { ascending: false }).limit(6)
           return error ? erro('Não consegui ler o histórico.') : texto(data)
         })
 
@@ -159,7 +159,7 @@ Deno.serve(
 
         server.registerTool('salvar_treino', {
           title: 'Salvar treino',
-          description: 'Salva um treino novo montado por você, o assistente de IA. Ele vira o treino atual no app e entra no histórico (o app guarda os 3 últimos). Confirme o treino com a pessoa antes de salvar.',
+          description: 'Salva um treino novo montado por você, o assistente de IA. Ele vira o treino atual no app e entra no histórico (o app guarda o atual e os 5 anteriores). Confirme o treino com a pessoa antes de salvar.',
           inputSchema: z.object({ plano: Plano, observacao: z.string().max(280).optional(), perfil: Perfil }),
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
         }, async ({ plano, observacao, perfil }) => {
@@ -186,7 +186,7 @@ Deno.serve(
 
         server.registerTool('salvar_dieta', {
           title: 'Salvar dieta',
-          description: 'Salva uma dieta nova montada por você, o assistente de IA. Ela substitui a dieta atual no app; o registro do que a pessoa comeu e da água continua. Confirme a dieta com a pessoa antes de salvar. Não é orientação médica: para doenças, gestação ou restrições sérias, sugira um nutricionista.',
+          description: 'Salva uma dieta nova montada por você, o assistente de IA. Ela substitui a dieta atual no app, e a anterior continua no histórico (o app guarda a atual e as 5 anteriores); o registro do que a pessoa comeu e da água continua. Confirme a dieta com a pessoa antes de salvar. Não é orientação médica: para doenças, gestação ou restrições sérias, sugira um nutricionista.',
           inputSchema: z.object({ dieta: Dieta, perfil: Perfil }),
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
         }, async ({ dieta, perfil }) => {
@@ -198,7 +198,10 @@ Deno.serve(
           const agora = Date.now()
           const data = { ...atual, diet: { ...dieta, note: dieta.note ?? '', goals: dieta.goals ?? null, by: 'claude', updatedAt: agora }, updatedAt: agora }
           const { error } = await supabase.from('docs').upsert({ user_id: userClaims.id, path, data }, { onConflict: 'user_id,path' })
-          return error ? erro('Não consegui salvar a dieta.') : texto({ ok: true, aviso: 'Dieta salva. Ela já aparece no app.' })
+          if (error) return erro('Não consegui salvar a dieta.')
+          // histórico: se falhar, a dieta já está salva e aparece no app, então não vira erro
+          await supabase.rpc('registrar_dieta', { p_perfil: p, p_origem: 'claude', p_dieta: data.diet })
+          return texto({ ok: true, aviso: 'Dieta salva. Ela já aparece no app.' })
         })
 
         return server
