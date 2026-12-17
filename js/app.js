@@ -1171,10 +1171,11 @@ function viewHome(){
   var ni=nextDayIdx(),nd=ni>=0?pl.days[ni]:null,meta=p.dias||3;
   var h='<div class="col" style="gap:14px"><div><p class="mut sm">'+esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</p><h1>'+gr+(p.nome?', '+esc(p.nome):'')+'</h1></div>'+resumeCard();
   if(nd){
+    var r0=nd.items.length?rx(nd.items[0]):null;
     h+='<section class="hero"><div class="row between"><span class="eyebrow">'+(S.sessions.length?'Próximo treino':'Seu primeiro treino')+'</span><span class="tag">≈ '+estMin(nd)+' min</span></div>'+
-    '<div class="row" style="gap:16px">'+plateSVG(nd.name,ni,104)+'<div class="grow"><h2>'+esc(nd.title)+'</h2><p class="sm" style="opacity:.9">'+nd.items.length+' exercícios · '+nd.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div></div>'+
-    '<button class="btn lg" data-a="startday" data-v="'+ni+'">Começar agora</button>'+
-    (pl.days.length>1?'<div class="row wrap" style="gap:6px"><span class="xs" style="opacity:.85">Ou escolha:</span>'+pl.days.map(function(d,i){return i===ni?'':'<button class="chip sm herochip" data-a="startday" data-v="'+i+'">'+esc(d.name)+'</button>'}).join('')+'</div>':'')+'</section>';
+    '<div class="hrow"><span class="htile" aria-hidden="true">'+esc(String(nd.name).slice(0,2))+'</span><div class="grow"><h2>'+esc(nd.title)+'</h2><p class="sm mut">'+nd.items.length+' exercícios · '+nd.items.reduce(function(a,b){return a+b.sets},0)+' séries</p></div>'+(r0&&r0.a?'<span class="hfig" aria-hidden="true">'+figSVG(r0.a)+'</span>':'')+'</div>'+
+    '<div class="hact"><button class="btn pri lg" data-a="startday" data-v="'+ni+'">Começar agora</button>'+
+    (pl.days.length>1?pl.days.map(function(d,i){return i===ni?'':'<button class="chip herochip" data-a="startday" data-v="'+i+'" aria-label="Começar o treino '+esc(d.name)+'">'+esc(d.name)+'</button>'}).join(''):'')+'</div></section>';
   }else h+='<div class="card col"><p>Você ainda não tem um plano de treino.</p><button class="btn pri" data-a="tab" data-v="claude">'+askAI()+'</button></div>';
   h+=todayCard();
   var dv=st.pvol>0?Math.round((st.vol-st.pvol)/st.pvol*100):null,imc=imcInfo(p);
