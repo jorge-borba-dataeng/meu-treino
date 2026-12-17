@@ -11,7 +11,8 @@ import { withOAuthProtectedResource, withSupabase } from 'npm:@supabase/server@1
 import { z } from 'npm:zod@^4.3.6'
 import catalogo from '../_shared/exercicios.json' with { type: 'json' }
 
-type Exercicio = { id: string; nome: string; grupo: string; tipo: string; equipamento: string; medida: string; dica: string }
+type Exercicio = { id: string; nome: string; grupo: string; tipo: string; equipamento: string; medida: string; dica: string; extra?: boolean }
+const semAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const EX: Exercicio[] = catalogo.exercicios
 const EX_IDS = new Set(EX.map((e) => e.id))
 const GRUPOS = Object.keys(catalogo.grupos) as [string, ...string[]]
@@ -147,14 +148,24 @@ Deno.serve(
 
         server.registerTool('listar_exercicios', {
           title: 'Listar exercícios',
-          description: 'Catálogo de exercícios que o app sabe animar e explicar, incluindo cardio (esteira, bike, elíptico, remo e outros). Use estes ids ao montar o treino. O campo medida diz se o exercício conta repetições, segundos ou minutos.',
+          description: 'Catálogo de exercícios que o app sabe animar e explicar, incluindo cardio (esteira, bike, elíptico, remo e outros). Use estes ids ao montar o treino. O campo medida diz se o exercício conta repetições, segundos ou minutos. Sem filtros, traz o catálogo principal; os extras (variações menos comuns) aparecem ao filtrar por grupo ou buscar pelo nome.',
           inputSchema: z.object({
             grupo: z.enum(GRUPOS).optional(),
             equipamento: z.enum(['sem equipamento', 'halteres', 'máquina ou barra']).optional(),
+            busca: z.string().max(60).optional().describe('parte do nome em português, por exemplo "remada" ou "búlgaro"'),
           }),
           annotations: { readOnlyHint: true },
-        }, async ({ grupo, equipamento }) => {
-          return texto(EX.filter((e) => (!grupo || e.grupo === grupo) && (!equipamento || e.equipamento === equipamento)))
+        }, async ({ grupo, equipamento, busca }) => {
+          const termos = busca ? semAcento(busca).split(/\s+/).filter(Boolean) : []
+          const lista = EX.filter((e) => (!grupo || e.grupo === grupo) && (!equipamento || e.equipamento === equipamento) &&
+            termos.every((t) => semAcento(e.nome).includes(t)))
+          if (grupo || termos.length) return texto(lista)
+          const principais = lista.filter((e) => !e.extra)
+          return texto({
+            exercicios: principais,
+            extras_nao_listados: lista.length - principais.length,
+            como_ver_extras: 'Chame de novo com grupo ou busca para ver também os extras.',
+          })
         })
 
         server.registerTool('salvar_treino', {

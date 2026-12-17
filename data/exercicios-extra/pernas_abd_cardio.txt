@@ -1,0 +1,155 @@
+# ---------- QUADRÍCEPS ----------
+agach-profundo|Agachamento profundo (barra)|agach-livre||||Desça abaixo da linha do joelho mantendo a coluna neutra e os calcanhares no chão.
+agach-aberto|Agachamento com base aberta (barra)|agach-livre||||Pés mais afastados e pontas para fora. Joelhos acompanham a direção dos pés.
+agach-fechado|Agachamento com base fechada (barra)|agach-livre||||Pés mais próximos. Desça até onde conseguir manter os calcanhares no chão.
+agach-caixa|Agachamento no banco ou caixa (barra)|agach-livre||||Desça até sentar de leve no banco e suba sem relaxar o tronco.
+agach-elastico|Agachamento com elástico|agach-corpo|b|||Pise no elástico e segure as pontas nos ombros. Desça e suba empurrando o chão.
+agach-zercher|Agachamento Zercher (barra)|agach-frontal||||Barra apoiada na dobra dos cotovelos. Desça com o tronco ereto.
+agach-halt|Agachamento (halteres)|goblet||||Um halter em cada mão ao lado do corpo. Desça com o tronco ereto e suba firme.
+agach-halt-banco|Agachamento até o banco (halteres)|goblet||||Desça até encostar no banco e suba empurrando o chão.
+agach-frontal-kb|Agachamento frontal (kettlebells)|goblet||||Dois kettlebells apoiados na frente dos ombros. Desça com o tronco ereto.
+agach-cadeira|Agachamento até a cadeira (sem peso)|agach-corpo||||Desça até sentar de leve na cadeira e levante sem usar as mãos. Ótimo para começar.
+agach-pistol|Agachamento numa perna só (pistol)|agach-corpo||||Uma perna esticada à frente. Desça devagar na outra. Avançado: comece segurando em um apoio.
+agach-pistol-banco|Agachamento unilateral no banco|agach-corpo||||Em pé num banco alto, desça numa perna só até o pé de trás passar da borda.
+agach-pistol-smith|Agachamento unilateral no Smith|smith||||Uma perna à frente sob a barra. Desça devagar numa perna só.
+agach-sissy|Agachamento sissy|agach-corpo|||i|Segure num apoio, suba na ponta dos pés e leve os joelhos à frente inclinando o corpo para trás.
+agach-salto-peso|Agachamento com salto e peso (halteres)|agach-salto|h|||Peso leve. Agache e salte, aterrissando suave já descendo para o próximo.
+agach-acima|Agachamento com peso acima da cabeça (kettlebell)|goblet||||Braço esticado segurando o peso no alto. Desça com o tronco ereto. Exige mobilidade.
+agach-jefferson|Agachamento Jefferson (barra)|agach-sumo|g|||Barra entre as pernas, uma mão à frente e outra atrás. Desça e suba com o tronco ereto.
+agach-maq|Agachamento na máquina (pêndulo)|hack||||Costas no apoio. Desça até 90° nos joelhos e empurre.
+hack-fechado|Agachamento hack base fechada|hack||||Pés juntos e mais baixos na plataforma. Mais foco no quadríceps.
+hack-barra|Agachamento hack com barra (atrás das pernas)|hack|g|||Barra atrás das pernas. Desça e suba com a coluna neutra, como um terra.
+leg-press-fechado|Leg press base fechada|leg-press||||Pés juntos no meio da plataforma. Desça até 90° nos joelhos.
+leg-press-smith|Leg press no Smith (deitado)|leg-press||||Deitado sob a barra, pés nela. Empurre e desça devagar.
+leg-press-horizontal|Leg press horizontal|leg-press||||Costas apoiadas e pés na plataforma. Empurre sem travar os joelhos.
+extensora-uni|Cadeira extensora unilateral|extensora||||Uma perna por vez. Estenda até quase travar e segure 1 segundo.
+afundo-barra|Afundo (barra)|afundo|g|||Barra nas costas. Passo largo e desça o joelho de trás em direção ao chão.
+afundo-corpo|Afundo (peso do corpo)|afundo|b|||Mãos na cintura. Passo largo, desça o joelho de trás e volte.
+passada-barra|Passada andando (barra)|passada|g|||Barra nas costas. Dê passos largos à frente descendo o joelho de trás.
+passada-corpo|Passada andando (peso do corpo)|passada|b|||Passos largos à frente descendo o joelho de trás. Tronco ereto.
+afundo-elevado|Afundo reverso com pé à frente elevado (barra)|afundo-reverso|g|||Pé da frente num degrau baixo. Dê um passo para trás e desça fundo.
+afundo-lateral|Afundo lateral (barra)|afundo|g|||Passo largo para o lado. Desça sobre essa perna com a outra esticada.
+bulgaro-smith|Agachamento búlgaro no Smith|bulgaro|g|||Pé de trás num banco. Desça com a barra correndo no trilho.
+afundo-suspenso|Afundo com pé na fita suspensa|bulgaro|b|||Pé de trás preso na alça. Desça na perna da frente controlando.
+step-up-barra|Subida no banco (barra)|step-up|g|quadriceps||Barra nas costas. Suba empurrando com a perna da frente.
+step-up-joelho|Subida no banco com elevação de joelho|step-up|b|quadriceps||Suba no banco e traga o joelho de trás à frente até a altura do quadril.
+salto-caixa|Salto na caixa|agach-salto||||Salte para cima da caixa e aterrisse suave com os joelhos dobrados. Desça andando.
+salto-distancia|Salto em distância parado|agach-salto||||Balance os braços e salte o mais longe que conseguir. Aterrisse com os joelhos dobrados.
+salto-tesoura|Salto tesoura (afundo com salto)|agach-salto||||Em posição de afundo, salte e troque as pernas no ar. Aterrisse suave.
+salto-estrela|Salto estrela|polichinelo|||c|Agache e salte abrindo braços e pernas como uma estrela. Aterrisse suave.
+salto-banco|Salto lateral sobre o banco|agach-salto||||Mãos no banco, salte de um lado para o outro passando as pernas por cima.
+salto-joelhos|Salto com joelhos ao peito|agach-salto||||Salte e traga os joelhos ao peito. Aterrisse suave e repita.
+salto-profundidade|Salto em profundidade|agach-salto||||Desça de uma caixa baixa e salte assim que tocar o chão. Avançado.
+chute-gluteo|Chute no glúteo (corrida no lugar)|skipping||||Corra no lugar levando os calcanhares em direção aos glúteos.
+adutora-polia|Adução de quadril na polia|adutora||||Cabo preso no tornozelo. Traga a perna para dentro cruzando à frente da outra.
+adutora-elastico|Adução de quadril com elástico|adutora|b|||Elástico preso ao lado. Traga a perna para dentro devagar.
+# ---------- POSTERIOR DE COXA ----------
+stiff-romeno|Levantamento terra romeno (barra)|stiff||||Comece em pé, leve o quadril para trás e desça a barra até o meio da canela.
+stiff-smith|Stiff no Smith|stiff||||Barra no trilho rente às pernas. Leve o quadril para trás com a coluna reta.
+stiff-kb-uni|Stiff unilateral (kettlebell)|stiff-uni|h|||Kettlebell na mão oposta à perna de apoio. Incline o tronco com a coluna reta.
+stiff-halt-uni|Stiff unilateral (halter)|stiff-uni|h|||Halter numa mão, apoie-se na perna oposta. Desça com a coluna reta.
+stiff-elastico|Stiff com elástico|stiff-uni|b|||Pise no elástico. Leve o quadril para trás e volte contraindo os glúteos.
+bom-dia-elastico|Bom dia com elástico|good-morning|b|||Elástico atrás do pescoço e sob os pés. Incline o tronco com a coluna reta.
+flexora-bola|Flexora na bola suíça|flexora|b|||Deitado, calcanhares na bola, quadril alto. Puxe a bola em direção aos glúteos.
+flexora-elastico|Flexora sentado com elástico|flexora-sent|b|||Elástico preso à frente. Dobre o joelho puxando o calcanhar para baixo.
+flexora-deslizante|Flexora deslizando no chão|flexora|b|||Deitado, calcanhares em pano ou disco no chão liso. Suba o quadril e puxe os calcanhares.
+glute-ham|Flexão glúteo-posterior (banco GHD)|nordica|g|||Pés presos no banco. Desça o tronco reto e suba dobrando os joelhos.
+glute-ham-chao|Flexão nórdica no chão (ajudada)|nordica||||Igual à nórdica, empurrando o chão com as mãos para ajudar na subida.
+terra-sumo-elastico|Levantamento terra sumô com elástico|terra-sumo||||Pés afastados, elástico preso na barra. Suba empurrando o chão.
+swing-uni|Swing unilateral (kettlebell)|swing||||Uma mão no kettlebell. O movimento vem do quadril, não dos braços.
+swing-halt|Swing vertical (halter)|swing||||Segure o halter por uma ponta com as duas mãos. Quadril para trás e projete à frente.
+# ---------- GLÚTEOS ----------
+hip-thrust-maq|Elevação pélvica na máquina|hip-thrust||||Costas no apoio e cinto sobre o quadril. Suba até alinhar o tronco e aperte os glúteos.
+hip-thrust-halt|Elevação pélvica (halter)|hip-thrust|h|||Halter sobre o quadril, costas no banco. Suba e aperte os glúteos no topo.
+hip-thrust-uni|Elevação pélvica unilateral|ponte-uni||||Costas no banco, um pé no chão. Suba o quadril e aperte o glúteo.
+hip-thrust-smith|Elevação pélvica no Smith|hip-thrust||||Barra do Smith sobre o quadril. Suba até alinhar e desça devagar.
+ponte-barra|Ponte de glúteos (barra)|hip-thrust||||Deitado no chão, barra sobre o quadril. Suba apertando os glúteos.
+ponte-bola|Ponte de glúteos na bola suíça|ponte||||Costas na bola, pés no chão. Suba o quadril até alinhar com o tronco.
+ponte-elastico|Ponte de glúteos com elástico|ponte||||Elástico acima dos joelhos. Suba o quadril empurrando os joelhos para fora.
+ponte-pes-elevados|Ponte de glúteos com pés elevados|ponte||||Pés num banco. Suba o quadril e segure 1 segundo.
+coice-elastico|Coice com elástico|coice-quatro||||De quatro, elástico no pé. Empurre o pé para trás e para cima.
+coice-polia-uni|Coice em pé na polia (perna esticada)|coice-polia||||Perna esticada, leve-a para trás sem arquear a lombar.
+puxada-entre-pernas|Puxada entre as pernas (polia)|swing|g|||De costas para a polia baixa, corda entre as pernas. Quadril para trás e projete à frente.
+abducao-elastico|Abdução de quadril com elástico|abducao-deitado||||Elástico acima dos joelhos. Abra a perna para o lado sem girar o quadril.
+abducao-polia|Abdução de quadril na polia|abdutora||||Cabo no tornozelo. Leve a perna para o lado e volte devagar.
+caminhada-elastico|Caminhada lateral com elástico|abducao-deitado|||c|Elástico acima dos joelhos ou tornozelos. Agachado, dê passos para o lado sem juntar os pés.
+elevacao-perna-tras|Elevação de perna para trás (deitado)|coice-quatro||||Deitado de barriga, levante uma perna esticada apertando o glúteo.
+agach-ajoelhado|Agachamento ajoelhado (barra)|hip-thrust||||Ajoelhado com a barra nas costas. Sente nos calcanhares e suba apertando os glúteos.
+# ---------- PANTURRILHA ----------
+pant-barra|Panturrilha em pé (barra)|pant-pe||||Barra nas costas, ponta dos pés num degrau. Suba ao máximo e desça alongando.
+pant-smith|Panturrilha no Smith|pant-pe||||Ponta dos pés num degrau sob a barra. Suba e segure 1 segundo.
+pant-sentado-maq|Panturrilha sentado (máquina)|pant-sent|g|||Joelhos sob o apoio. Suba os calcanhares ao máximo e desça devagar.
+pant-sentado-barra|Panturrilha sentado (barra)|pant-sent|g|||Barra sobre os joelhos, protegida por uma toalha. Suba os calcanhares.
+pant-burrinho|Panturrilha burrinho|pant-pe||||Tronco inclinado à frente, apoiado. Suba os calcanhares ao máximo.
+pant-uni-halt|Panturrilha unilateral (halter)|pant-halt||||Um pé no degrau, halter na mão do mesmo lado. Suba e desça devagar.
+pant-sent-uni|Panturrilha sentado unilateral (halter)|pant-sent||||Halter sobre um joelho. Suba o calcanhar ao máximo e desça.
+pant-elastico|Panturrilha com elástico|pant-corpo||||Elástico sob a ponta dos pés e preso nas mãos. Suba os calcanhares.
+pant-invertida|Elevação da ponta dos pés (canela)|pant-corpo||||Apoiado na parede, calcanhares no chão. Suba a ponta dos pés trabalhando a canela.
+# ---------- ABDÔMEN ----------
+abd-reto|Abdominal completo (sit-up)|crunch|||c|Pés no chão, suba o tronco todo até sentar e desça devagar.
+abd-tres-quartos|Abdominal 3/4|crunch||||Suba o tronco até três quartos do caminho e desça sem encostar os ombros no chão.
+abd-maos-acima|Abdominal com braços estendidos|crunch||||Braços esticados acima da cabeça. Suba só as escápulas.
+abd-pernas-bola|Abdominal com pernas na bola|crunch||||Panturrilhas sobre a bola suíça. Suba as escápulas contraindo o abdômen.
+abd-bola|Abdominal na bola suíça|crunch||||Lombar apoiada na bola. Suba o tronco contraindo o abdômen e volte alongando.
+abd-declinado|Abdominal declinado|crunch||||Banco declinado, pés presos. Suba o tronco devagar sem puxar o pescoço.
+abd-peso|Abdominal com peso|crunch|h|||Segure uma anilha ou bola no peito. Suba as escápulas e desça devagar.
+abd-cruzado|Abdominal cruzado (cotovelo no joelho)|bicicleta||||Leve o cotovelo em direção ao joelho oposto e volte. Alterne os lados.
+abd-obliquo|Abdominal oblíquo|bicicleta||||Deitado de lado, pernas dobradas. Suba o tronco em direção ao quadril.
+abd-obliquo-dec|Abdominal oblíquo declinado|bicicleta||||Banco declinado. Suba girando o tronco para um lado, alterne.
+abd-calcanhar|Toque nos calcanhares alternado|crunch||||Escápulas fora do chão. Incline o tronco para os lados tocando um calcanhar de cada vez.
+abd-sapo|Abdominal borboleta|crunch|||c|Plantas dos pés juntas, joelhos abertos. Suba o tronco todo e desça.
+abd-jackknife|Abdominal canivete lateral|canivete||||Deitado de lado. Suba tronco e pernas juntos para o lado.
+abd-casulo|Abdominal casulo|abd-remador||||Deitado, braços acima da cabeça. Traga os joelhos ao peito e suba o tronco ao mesmo tempo.
+abd-tuck|Abdominal grupado|abd-remador||||Joelhos dobrados no alto. Suba o tronco abraçando os joelhos e desça.
+abd-reverso|Abdominal reverso|abd-infra||||Joelhos dobrados. Tire o quadril do chão levando os joelhos ao peito.
+abd-reverso-dec|Abdominal reverso declinado|abd-infra||||Banco declinado, segure no topo. Leve os joelhos ao peito tirando o quadril do banco.
+abd-reverso-polia|Abdominal reverso na polia|abd-infra|g|||Cabo preso nos pés. Leve os joelhos ao peito contra a resistência.
+abd-pernas-banco|Elevação de joelhos no banco|abd-remador||||Sentado na ponta do banco, inclinado para trás. Traga os joelhos ao peito e estenda.
+abd-pernas-banco-deitado|Elevação de pernas deitado no banco|elev-chao||||Deitado no banco, segure atrás da cabeça. Suba as pernas juntas até 90°.
+abd-quadril-elevado|Elevação de quadril (bumbum para cima)|abd-infra||||Pernas para o alto. Empurre os pés em direção ao teto tirando o quadril do chão.
+abd-pernas-paralelas|Elevação de joelhos nas paralelas|elev-pernas||||Apoiado nos braços nas paralelas. Suba os joelhos ao peito sem balançar.
+abd-pike-pendurado|Elevação de pernas esticadas até a barra|elev-pernas||||Pendurado, suba as pernas esticadas até perto da barra. Avançado.
+abd-joelhos-pendurado|Elevação de joelhos pendurado|elev-pernas||||Pendurado na barra. Suba os joelhos ao peito e desça devagar.
+abd-bola-joelhos|Joelhos ao peito na bola suíça|escalador|||i|Em prancha, pés na bola. Puxe os joelhos ao peito rolando a bola.
+abd-suspenso-joelhos|Joelhos ao peito na fita suspensa|escalador|||i|Em prancha, pés nas alças. Puxe os joelhos ao peito sem subir o quadril.
+abd-polia-sentado|Abdominal sentado na polia|abd-polia||||Sentado de costas para a polia alta. Enrole o tronco para baixo.
+abd-polia-pe|Abdominal em pé na polia|abd-polia||||De costas para a polia alta, corda junto à cabeça. Enrole o tronco à frente.
+abd-polia-giro|Abdominal na polia com rotação|abd-polia||||Ajoelhado, enrole o tronco levando o cotovelo em direção ao joelho oposto.
+abd-maq|Abdominal na máquina|abd-polia||||Peito no apoio. Enrole o tronco para baixo contraindo o abdômen.
+abd-roda-joelhos|Abdominal com barra rolando (joelhos)|abd-roda||||Ajoelhado, segure a barra com anilhas. Role à frente com o abdômen firme e volte.
+abd-roda-pe|Abdominal com rodinha em pé|abd-roda||||Em pé, role a rodinha até esticar o corpo. Muito avançado.
+abd-deslize|Prancha deslizante na fita suspensa|abd-roda||||Mãos nas alças, corpo reto. Leve os braços à frente devagar e volte.
+russian-polia|Russian twist na polia|russian-twist|g|||Sentado de lado para a polia. Gire o tronco levando o cabo de um lado ao outro.
+russian-bola|Giro com medicine ball|russian-twist|h|||Sentado, pés no ar. Leve a bola de um lado ao outro girando o tronco.
+russian-anilha|Giro com anilha|russian-twist|h|||Sentado, segure a anilha. Gire o tronco de um lado ao outro.
+giro-barra|Giro sentado com barra|russian-twist|g|||Sentado, barra nas costas. Gire o tronco de um lado ao outro devagar.
+lenhador|Lenhador na polia (de cima para baixo)|russian-twist|g||c|Puxe o cabo da polia alta em diagonal até o quadril oposto, girando o tronco.
+lenhador-baixo|Lenhador na polia (de baixo para cima)|russian-twist|g||c|Puxe o cabo da polia baixa em diagonal até acima do ombro oposto.
+pallof|Pallof press (polia)|prancha-lateral|g||i|De lado para a polia, segure o cabo no peito e empurre à frente sem deixar o corpo girar.
+pallof-giro|Pallof press com rotação|prancha-lateral|g||i|Empurre o cabo à frente e gire o tronco para o lado oposto à polia, devagar.
+inclinacao-lateral-halt|Inclinação lateral (halter)|prancha-lateral|h||i|Em pé, halter numa mão. Incline o tronco para o lado do halter e volte.
+inclinacao-lateral-barra|Inclinação lateral (barra)|prancha-lateral|g||i|Barra nas costas. Incline o tronco para um lado e volte, devagar.
+inclinacao-lateral-polia|Inclinação lateral na polia|prancha-lateral|g||i|De lado para a polia baixa. Incline o tronco para o lado oposto e volte.
+moinho-kb|Moinho (kettlebell)|prancha-lateral|h||c|Kettlebell no alto. Incline o tronco para o lado até a mão livre tocar o pé.
+prancha-alta|Prancha alta (braços esticados)|prancha||||Mãos sob os ombros, corpo reto. Contraia o abdômen e respire normalmente.
+prancha-aranha|Prancha aranha|escalador|||i|Em prancha, leve o joelho em direção ao cotovelo do mesmo lado. Alterne.
+batida-pernas|Batida de pernas (flutter kick)|elev-chao|||i|Deitado, pernas esticadas um pouco acima do chão. Alterne subindo e descendo rápido.
+abd-bicicleta-ar|Bicicleta no ar|bicicleta||||Pedale no ar levando cotovelo ao joelho oposto. Ritmo constante.
+abd-arremesso|Arremesso de bola acima da cabeça (deitado)|crunch|h|||Deitado com a bola acima da cabeça. Suba o tronco e lance a bola à frente.
+slam|Arremesso de bola no chão (slam)|burpee|h||c|Suba a bola acima da cabeça e lance com força no chão. Pegue e repita.
+# ---------- CARDIO ----------
+bike-assault|Bicicleta com braços (air bike)|bike||||Pedale e empurre e puxe as alças ao mesmo tempo. Ótima para tiros curtos.
+corrida-trilha|Trilha (caminhada ou corrida)|caminhada||||Tênis com boa aderência. Passos curtos nas subidas e cuidado nas descidas.
+escada-rolante|Escada rolante (step mill)|escada||||Pise com o pé inteiro em cada degrau. Use o apoio só para equilíbrio.
+corda-naval|Corda naval (battle rope)|boxe-sombra|g|||Joelhos levemente dobrados. Faça ondas com as cordas alternando os braços, com ritmo.
+natacao|Natação (crawl)|corrida||||Ritmo constante e respiração lateral. Se está começando, alterne com descansos na borda.
+natacao-costas|Natação (costas)|corrida||||Corpo esticado, braçadas alternadas. Bom para quem sente o ombro no crawl.
+natacao-peito|Natação (peito)|corrida||||Braçada e pernada juntas, cabeça saindo para respirar a cada braçada.
+corrida-agua|Corrida na água (deep running)|corrida||||Na piscina funda, de preferência com cinto flutuador. Imite a corrida sem tocar o fundo.
+patinacao|Patinação|corrida||||Joelhos dobrados e peso do corpo levemente à frente. Use protetores.
+remo-agua|Remo na água|remo-ergo|b|||Pernas, tronco e braços nessa ordem, como no remo ergômetro.
+tiro-corrida|Tiros de corrida|corrida|||i|Corra rápido por 20 a 30 segundos e caminhe para recuperar. Repita.
+tiro-cones|Corrida entre cones (vai e volta)|corrida|||i|Corra até o cone, toque o chão e volte. Mudanças de direção rápidas.
+deslocamento-lateral|Deslocamento lateral|polichinelo||||Agachado, desloque-se de lado com passos rápidos sem cruzar os pés.
+salto-lateral|Saltos laterais (patinador)|polichinelo||||Salte de um pé para o outro para os lados, como um patinador.
+saltitos|Saltitos com corda imaginária|pular-corda||||Saltos baixos e rápidos na ponta dos pés, sem corda.

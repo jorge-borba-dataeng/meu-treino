@@ -1,4 +1,4 @@
-// Gera supabase/functions/_shared/exercicios.json a partir do catálogo do app (EX em js/app.js).
+// Gera supabase/functions/_shared/exercicios.json a partir do catálogo do app (EX em js/app.js + extras de js/ex-extra.js).
 // Uso: node scripts/gerar-catalogo.js   (depois publique a função mcp de novo)
 const fs = require('fs');
 const path = require('path');
@@ -6,10 +6,12 @@ const raiz = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(raiz, 'js/app.js'), 'utf8');
 const ini = src.indexOf('/* ---------- Catálogo');
 const fim = src.indexOf('var EXBY');
-const { GL, EX } = new Function(src.slice(ini, fim) + ';return {GL:GL,EX:EX};')();
+const win = {};
+new Function('window', fs.readFileSync(path.join(raiz, 'js/ex-extra.js'), 'utf8'))(win);
+const { GL, EX } = new Function('window', src.slice(ini, fim) + ';return {GL:GL,EX:EX};')(win);
 const equip = { b: 'sem equipamento', h: 'halteres', g: 'máquina ou barra' };
 const saida = {
-  gerado_de: 'js/app.js (EX)',
+  gerado_de: 'js/app.js (EX) e js/ex-extra.js',
   grupos: GL,
   exercicios: EX.map((e) => ({
     id: e.id,
@@ -19,6 +21,7 @@ const saida = {
     equipamento: equip[e.r],
     medida: e.cardio ? 'minutos' : e.iso ? 'segundos' : 'repetições',
     dica: e.dica,
+    ...(e.x ? { extra: true } : {}),
   })),
 };
 fs.writeFileSync(path.join(raiz, 'supabase/functions/_shared/exercicios.json'), JSON.stringify(saida, null, 1) + '\n');

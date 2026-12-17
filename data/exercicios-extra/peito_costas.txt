@@ -1,0 +1,84 @@
+# id|nome|parecido_com|equip(b/h/g)|grupo|tipo(c/i)|dica
+# ---------- PEITO ----------
+supino-barra-aberto|Supino reto pegada aberta (barra)|supino-barra||||Mãos mais abertas que os ombros. Desça a barra até o meio do peito sem deixar os cotovelos passarem muito da linha do tronco.
+supino-guilhotina|Supino guilhotina (barra)|supino-barra||||Barra desce em direção ao pescoço com os cotovelos abertos. Use carga leve e sempre com alguém ajudando.
+supino-dec-aberto|Supino declinado pegada aberta (barra)|supino-dec||||Pegada aberta e pernas presas. Desça até a parte baixa do peito e empurre sem tirar as costas do banco.
+supino-halt-neutro|Supino reto pegada neutra (halteres)|supino-halt||||Palmas voltadas uma para a outra. Desça os halteres rente ao tronco e empurre até quase estender os braços.
+supino-uni-halt|Supino reto unilateral (halter)|supino-halt||||Um halter só, o outro braço livre. Segure o abdômen firme para o corpo não girar no banco.
+supino-dec-halt|Supino declinado (halteres)|supino-dec|h|||Banco declinado e pernas presas. Desça os halteres até a parte baixa do peito e suba juntando-os no alto.
+supino-inc-neutro|Supino inclinado pegada neutra (halteres)|supino-inc-halt||||Banco a 30°, palmas uma de frente para a outra. Cotovelos perto do corpo ao descer.
+supino-inc-maq|Supino inclinado (máquina)|supino-maq||||Ajuste o banco para a pegada ficar na linha do peito alto. Empurre sem travar os cotovelos.
+supino-dec-maq|Supino declinado (máquina)|supino-maq||||Pegadas na linha da parte baixa do peito. Empurre à frente e volte devagar sentindo o alongamento.
+supino-smith|Supino reto no Smith|supino-barra||||A barra corre em trilho: deite com a barra sobre o meio do peito. Destrave, desça controlando e empurre.
+supino-inc-smith|Supino inclinado no Smith|supino-inc-barra||||Banco a 30° sob a barra. Desça até a parte alta do peito e empurre em linha reta.
+supino-dec-smith|Supino declinado no Smith|supino-dec||||Banco declinado sob a barra. Desça até a parte baixa do peito e empurre sem tirar o quadril do banco.
+supino-polia|Supino na polia (em pé)|crossover||||De costas para a polia, um pé à frente. Empurre os puxadores à frente do peito como num supino.
+supino-inc-polia|Supino inclinado na polia|crossover||||Banco inclinado entre as polias baixas. Empurre os puxadores para cima e à frente, juntando as mãos.
+supino-chao-kb|Supino no chão (kettlebell)|supino-halt||||Deitado no chão, joelhos dobrados. Desça até o cotovelo tocar o chão de leve e empurre de volta.
+supino-chao-alt|Supino no chão alternado (kettlebells)|supino-halt||||Dois kettlebells no alto. Desça um de cada vez até o cotovelo tocar o chão, mantendo o outro firme.
+crucifixo-inc|Crucifixo inclinado (halteres)|crucifixo||||Banco a 30°. Abra os braços com os cotovelos levemente dobrados até alongar o peito alto e feche no alto.
+crucifixo-dec|Crucifixo declinado (halteres)|crucifixo||||Banco declinado. Abra os braços devagar e feche juntando os halteres acima da parte baixa do peito.
+crucifixo-uni|Crucifixo unilateral (halter)|crucifixo||||Um braço por vez, o outro segura o banco. Abra até alongar e feche sem girar o tronco.
+crucifixo-polia-banco|Crucifixo na polia (banco reto)|crucifixo|g|||Deitado entre as polias baixas. Abra os braços em arco e feche acima do peito, cotovelos fixos.
+crucifixo-polia-inc|Crucifixo na polia (banco inclinado)|crucifixo|g|||Banco inclinado entre as polias baixas. Feche os braços em arco acima do peito alto.
+crossover-baixo|Crossover de baixo para cima (polia)|crossover||||Polias embaixo. Traga as mãos para cima e para dentro até a altura do queixo, contraindo o peito alto.
+crossover-uni|Crossover unilateral (polia)|crossover||||Um braço por vez. Traga a mão à frente do corpo cruzando um pouco a linha do meio.
+voador-uni|Voador unilateral (máquina)|voador||||Um braço por vez, costas apoiadas. Feche à frente do peito e volte devagar sem deixar o peso bater.
+flexao-aberta|Flexão de braço aberta|flexao||||Mãos mais abertas que os ombros. Corpo reto e peito descendo até perto do chão.
+flexao-pes-elevados|Flexão com pés elevados|flexao||||Pés em um banco ou degrau. Mais peso no peito alto. Corpo reto o tempo todo.
+flexao-explosiva|Flexão explosiva|flexao||||Desça controlando e empurre o chão com força até as mãos saírem do chão. Aterrisse leve.
+flexao-uni|Flexão com um braço|flexao||||Pés afastados para equilibrar. Desça devagar com um braço só. Exercício avançado.
+flexao-prancha-lateral|Flexão com prancha lateral|flexao||||Faça uma flexão e gire o corpo para uma prancha lateral, braço para cima. Alterne os lados.
+flexao-relogio|Flexão relógio|flexao||||A cada flexão, mova as mãos um passo para o lado, dando a volta como os ponteiros de um relógio.
+flexao-bola|Flexão com pés na bola suíça|flexao||||Pés sobre a bola suíça. Abdômen firme para não balançar e peito descendo até perto do chão.
+flexao-inc-aberta|Flexão inclinada aberta (mãos no banco)|flexao-inc||||Mãos no banco, mais abertas que os ombros. Desça o peito até perto do banco.
+mergulho-peito|Mergulho nas paralelas (peito)|paralelas||||Tronco inclinado à frente e cotovelos um pouco abertos. Desça até sentir o peito alongar e empurre.
+pullover-barra|Pullover com barra (banco)|pullover|g|||Deitado, barra acima do peito. Leve a barra para trás da cabeça com os braços quase retos e volte.
+pullover-braco-dobrado|Pullover braços dobrados (halter)|pullover||||Cotovelos mais dobrados que no pullover comum. Leve o halter atrás da cabeça e volte até o peito.
+svend|Svend press (anilha)|supino-maq|h|||Aperte uma anilha entre as mãos na frente do peito e empurre à frente sem deixar de apertar.
+aperto-isometrico|Aperto isométrico de peito|crossover|b||i|Junte as palmas na frente do peito e empurre uma contra a outra com força, segurando alguns segundos.
+arremesso-peito|Arremesso de peito (medicine ball)|supino-maq|h|||Bola junto ao peito. Empurre com força à frente, contra a parede ou para um parceiro, e pegue de volta.
+# ---------- COSTAS ----------
+puxada-aberta|Puxada aberta (polia)|puxada||||Pegada bem aberta. Puxe a barra até o peito alto levando os cotovelos para baixo.
+puxada-fechada|Puxada fechada (polia)|puxada||||Mãos próximas. Puxe até o peito alto mantendo o tronco levemente inclinado para trás.
+puxada-triangulo|Puxada com triângulo (polia)|puxada||||Pegada neutra no triângulo. Puxe até o peito levando os cotovelos rente ao corpo.
+puxada-nuca|Puxada atrás da nuca (polia)|puxada||||Só se o ombro estiver sem dor. Puxe a barra até a nuca sem projetar a cabeça à frente.
+puxada-uni|Puxada unilateral (polia)|puxada||||Um braço por vez. Puxe o puxador até a lateral do peito girando levemente a palma.
+puxada-ajoelhado|Remada alta ajoelhado (polia)|puxada||||Ajoelhado de frente para a polia alta. Puxe os puxadores até o peito com os cotovelos para baixo.
+pulldown-corda|Pulldown com corda (polia)|pulldown-reto||||Braços quase retos. Leve a corda até as coxas usando as costas e volte devagar.
+barra-aberta|Barra fixa pegada aberta|barra-fixa||||Mãos bem abertas. Suba até o queixo passar da barra levando o peito em direção a ela.
+barra-neutra|Barra fixa pegada neutra|barra-fixa||||Palmas voltadas uma para a outra. Suba sem balançar e desça até estender os braços.
+barra-assistida|Barra fixa com elástico|barra-fixa||||O elástico ajuda na subida. Use-o para treinar o movimento completo até conseguir sem ajuda.
+barra-com-peso|Barra fixa com peso|barra-fixa||||Só quando já fizer 10 boas repetições. Peso preso no cinto e movimento completo.
+barra-escapular|Barra escapular|barra-fixa|||i|Pendurado, braços retos. Puxe os ombros para baixo e junte as escápulas, sem dobrar os cotovelos.
+barra-lado-a-lado|Barra fixa lado a lado|barra-fixa||||Suba levando o queixo para perto de uma das mãos, depois da outra, alternando.
+remada-curvada-supinada|Remada curvada supinada (barra)|remada-curvada||||Palmas para cima. Tronco inclinado e puxe a barra até o umbigo com os cotovelos rentes.
+remada-halt-neutra|Remada curvada pegada neutra (halteres)|remada-halt||||Palmas uma de frente para a outra. Puxe os halteres até o quadril apertando as escápulas.
+remada-inc-halt|Remada no banco inclinado (halteres)|remada-halt||||Peito apoiado no banco inclinado. Puxe os halteres até a linha do quadril sem tirar o peito do banco.
+remada-inc-barra|Remada no banco inclinado (barra)|remada-curvada||||Deitado de barriga no banco alto. Puxe a barra até tocar a parte de baixo do banco.
+remada-landmine-uni|Remada unilateral na barra T|remada-cavalinho||||Uma ponta da barra presa no canto. Puxe a outra ponta com uma mão até o quadril.
+remada-cavalinho-maq|Remada cavalinho deitado (máquina)|remada-cavalinho||||Peito apoiado no suporte. Puxe as pegadas até o abdômen sem tirar o peito do apoio.
+remada-sentada-uni|Remada sentada unilateral (polia)|remada-sentada||||Um braço por vez. Puxe até a lateral do abdômen sem girar o tronco.
+remada-sentada-aberta|Remada sentada pegada aberta (polia)|remada-sentada||||Barra larga. Puxe até a linha do peito baixo com os cotovelos abertos.
+remada-alta-polia|Remada aberta para o rosto (polia)|face-pull||||Puxe a barra ou a corda até a altura do pescoço com os cotovelos altos.
+remada-maq|Remada articulada (máquina)|remada-sentada||||Peito apoiado. Puxe as pegadas para trás juntando as escápulas e volte devagar.
+remada-maq-alta|Remada alta articulada (máquina)|remada-sentada||||Pegadas no alto. Puxe para baixo e para trás, levando os cotovelos ao lado do corpo.
+remada-smith|Remada curvada no Smith|remada-curvada||||Tronco inclinado sob a barra. Puxe até o abdômen e desça sem arredondar a coluna.
+remada-kb-uni|Remada unilateral (kettlebell)|remada-uni||||Mão livre apoiada no banco. Puxe o kettlebell até o quadril com o cotovelo rente ao corpo.
+remada-kb-alt|Remada alternada (kettlebells)|remada-halt||||Tronco inclinado, um kettlebell em cada mão. Puxe um de cada vez sem girar o tronco.
+remada-renegada|Remada renegada (halteres)|remada-uni|h|||Em prancha alta sobre dois halteres. Puxe um halter até o quadril sem girar o corpo, alterne.
+remada-inv-tira|Remada invertida na fita suspensa|remada-inv||||Segure as alças, corpo reto e inclinado. Puxe o peito até as mãos e desça devagar.
+remada-inv-mesa|Remada invertida na mesa|remada-inv||||Deitado sob uma mesa firme, segure a borda. Puxe o peito até ela com o corpo reto.
+
+encolhimento-escapulas|Encolhimento de escápulas (halteres)|remada-halt|||i|Tronco inclinado, braços retos. Só junte as escápulas, sem dobrar os cotovelos.
+pullover-polia|Pullover na polia alta (em pé)|pulldown-reto||||Braços quase retos. Leve a barra em arco do alto até as coxas e volte devagar.
+pullover-barra-dec|Pullover declinado (barra)|pullover|g|||Banco declinado, braços quase retos. Leve a barra para trás da cabeça e volte sentindo as costas.
+terra-barra-hex|Levantamento terra com barra hexagonal|terra||||Fique dentro da barra. Coluna neutra e empurre o chão até ficar em pé. Mais fácil para a lombar.
+terra-deficit|Levantamento terra com déficit|terra||||Em cima de uma anilha baixa. Mais amplitude: coluna neutra do começo ao fim.
+terra-parcial|Levantamento terra parcial (rack)|terra||||Barra apoiada na altura do joelho. Estenda o quadril até ficar em pé, coluna neutra.
+terra-halt|Levantamento terra (halteres)|terra|h|||Halteres ao lado das pernas. Desça com o quadril para trás e suba empurrando o chão.
+terra-polia|Levantamento terra na polia baixa|terra|g|||Segure a barra da polia baixa. Quadril para trás, coluna neutra e suba estendendo o quadril.
+hiperextensao-chao|Extensão lombar no chão|superman||||Deitado de barriga, mãos atrás da cabeça. Levante só o peito do chão e desça devagar.
+hiperextensao-bola|Extensão lombar na bola suíça|hiperextensao|h|||Quadril sobre a bola e pés na parede. Suba o tronco até alinhar com as pernas.
+hiperextensao-reversa|Hiperextensão reversa|hiperextensao|||i|Tronco apoiado no banco, pernas soltas. Suba as pernas até alinhar com o tronco, apertando os glúteos.
+bom-dia-sentado|Bom dia sentado (barra)|good-morning||||Sentado com a barra nas costas. Incline o tronco à frente com a coluna reta e volte.

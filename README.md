@@ -7,7 +7,7 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 ## O que o app faz
 
 - **Entrar sem senha:** a pessoa digita o e-mail, passa pelo CAPTCHA e recebe um código de 6 dígitos. No primeiro acesso preenche nome, idade, peso, altura, objetivo e onde treina.
-- **Treino:** plano por dias (A, B, C...), montado no app ou pela IA da pessoa. Catálogo com 126 exercícios, incluindo cardio, cada um com o bonequinho mostrando o movimento. Durante o treino registra séries, cargas e descanso, guarda uma nota por exercício (banco, assento, pegada) e tem calculadora de anilhas por lado com séries de aquecimento.
+- **Treino:** plano por dias (A, B, C...), montado no app ou pela IA da pessoa. Catálogo com 479 exercícios (126 principais, que o app usa para montar treinos, e 353 extras para buscar, trocar e ver nas Variações), incluindo cardio, cada um com o bonequinho mostrando o movimento. A lista de extras foi inspirada no [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domínio público); nomes e dicas foram escritos em português para o app. Durante o treino registra séries, cargas e descanso, guarda uma nota por exercício (banco, assento, pegada) e tem calculadora de anilhas por lado com séries de aquecimento.
 - **Histórico:** sessões feitas, volume da semana, sequência de semanas, maior carga e músculos trabalhados. O banco guarda os 3 últimos planos montados.
 - **Evolução e recordes:** gráfico da carga de cada exercício e aviso de "Novo recorde" na hora da série.
 - **Resumo do mês:** imagem com treinos, horas, séries, quilos e recordes do mês, feita no próprio celular para compartilhar.
@@ -62,6 +62,7 @@ supabase/functions/mcp/                   servidor MCP
 supabase/functions/academias/             busca de academias
 supabase/functions/lembrete/              lembrete de treino (web push)
 supabase/functions/_shared/               catálogo de exercícios usado pelo MCP
+data/exercicios-extra/                    lista dos exercícios extras (gerar com scripts/gerar-ex-extra.js)
 docs/                                     desenho das fases 2 e 3
 .github/workflows/pages.yml               publica no GitHub Pages a cada push na main
 ```

@@ -1,0 +1,128 @@
+# ---------- OMBROS ----------
+desenv-halt-pe|Desenvolvimento em pé (halteres)|desenv-halt||||Em pé, abdômen e glúteos firmes. Empurre os halteres acima da cabeça sem arquear a lombar.
+desenv-halt-alt|Desenvolvimento alternado (halteres)|desenv-halt||||Empurre um halter de cada vez, mantendo o outro parado na altura do ombro.
+desenv-halt-uni|Desenvolvimento unilateral (halter)|desenv-halt||||Um halter só. Segure o abdômen firme para o tronco não pender para o lado.
+desenv-neutro|Desenvolvimento pegada neutra (halteres)|desenv-halt||||Palmas voltadas uma para a outra. Mais confortável para o ombro. Empurre até quase estender.
+desenv-barra-sentado|Desenvolvimento sentado (barra)|desenv-barra||||Sentado com encosto. Empurre a barra da frente do queixo até acima da cabeça.
+desenv-nuca|Desenvolvimento atrás da nuca (barra)|desenv-barra||||Só para quem tem boa mobilidade de ombro. Carga leve e desça só até a altura das orelhas.
+desenv-smith|Desenvolvimento no Smith|desenv-barra||||Sentado sob a barra. Desça até a altura do queixo e empurre em linha reta.
+desenv-polia|Desenvolvimento na polia|desenv-maq||||Sentado entre as polias baixas. Empurre os puxadores acima da cabeça e volte devagar.
+desenv-kb|Desenvolvimento (kettlebells)|desenv-halt||||Kettlebells apoiados no antebraço, na altura do ombro. Empurre para cima e volte controlando.
+desenv-landmine|Desenvolvimento na barra T (landmine)|desenv-barra||||Ponta da barra presa no canto. Empurre a outra ponta para cima e à frente com uma ou duas mãos.
+push-press|Desenvolvimento com impulso (push press)|desenv-barra||||Dobre um pouco os joelhos e use o impulso das pernas para levar a barra acima da cabeça.
+arnold-kb|Desenvolvimento Arnold (kettlebell)|arnold||||Gire a mão durante a subida, de palma para você até palma para a frente.
+bradford|Desenvolvimento Bradford (barra)|desenv-barra||||Leve a barra da frente para trás da cabeça por cima, sem estender totalmente os braços.
+cubano|Desenvolvimento cubano (halteres)|elev-frontal|||c|Suba os cotovelos até a altura dos ombros, gire os antebraços para cima e empurre acima da cabeça.
+flexao-parada-mao|Flexão em parada de mão (na parede)|pike||||De cabeça para baixo apoiado na parede. Desça a cabeça até perto do chão e empurre. Avançado.
+lateral-sentado|Elevação lateral sentado (halteres)|lateral||||Sentado, sem impulso. Suba os halteres até a altura dos ombros e desça devagar.
+lateral-uni|Elevação lateral unilateral (halter)|lateral||||Segure em um apoio com a mão livre e incline um pouco o corpo. Suba até a linha do ombro.
+lateral-deitado|Elevação lateral deitado de lado (halter)|lateral||||Deitado de lado no banco. Suba o halter até a vertical e desça devagar.
+lateral-inc|Elevação lateral no banco inclinado (halter)|lateral||||Deitado de lado no banco inclinado. Suba o braço em arco até acima do ombro.
+lateral-polia-sentado|Elevação lateral sentado (polia)|lateral-polia||||Sentado ao lado da polia baixa. Suba o braço para o lado até a linha do ombro.
+lateral-frontal|Elevação lateral e frontal combinada (halteres)|lateral||||Suba para o lado, desça, depois suba à frente. Cada ida conta uma repetição.
+lateral-elastico|Elevação lateral com elástico|lateral|b|||Pise no elástico. Suba os braços para os lados até a altura dos ombros e desça devagar.
+scaption|Elevação em Y (halteres)|elev-frontal||||Suba os halteres em diagonal, formando um Y, com os polegares para cima, até a linha dos ombros.
+frontal-polia|Elevação frontal (polia)|elev-frontal|g|||De costas para a polia baixa. Suba o braço à frente até a altura dos olhos.
+frontal-barra|Elevação frontal (barra)|elev-frontal|g|||Pegada na largura dos ombros. Suba a barra à frente até a altura dos olhos e desça devagar.
+frontal-anilha|Elevação frontal com anilha|elev-frontal||||Segure a anilha pelas laterais. Suba à frente até a altura dos olhos sem balançar o tronco.
+frontal-inc|Elevação frontal no banco inclinado (halteres)|elev-frontal||||Costas no banco inclinado. Suba os halteres à frente até a linha dos ombros.
+frontal-alt|Elevação frontal alternada (halteres)|elev-frontal||||Suba um braço de cada vez à frente até a altura dos olhos.
+frontal-acima|Elevação frontal acima da cabeça (halter)|elev-frontal||||Braços quase retos, leve o halter à frente e continue até acima da cabeça.
+crucifixo-inv-polia|Crucifixo inverso na polia|crucifixo-inv-maq||||Cabos cruzados na altura do peito. Abra os braços para trás até a linha do corpo.
+crucifixo-inv-banco|Crucifixo inverso deitado (halteres)|crucifixo-inv||||Deitado de barriga no banco inclinado. Abra os braços para os lados até a linha dos ombros.
+crucifixo-inv-sentado|Crucifixo inverso sentado (halteres)|crucifixo-inv||||Sentado na ponta do banco, peito perto das coxas. Abra os braços para os lados.
+crucifixo-inv-uni|Crucifixo inverso unilateral deitado (halter)|crucifixo-inv||||Deitado de lado. Suba o halter de trás para cima trabalhando a parte de trás do ombro.
+crucifixo-inv-polia-baixa|Crucifixo inverso curvado (polia baixa)|crucifixo-inv|g|||Tronco inclinado, um cabo em cada mão cruzado. Abra os braços para os lados.
+crucifixo-inv-elastico|Crucifixo inverso com elástico|crucifixo-inv|b|||Elástico preso à frente. Abra os braços para trás juntando as escápulas.
+afastar-elastico|Abertura de elástico (band pull apart)|crucifixo-inv|b|||Braços esticados à frente segurando o elástico. Abra até ele encostar no peito.
+remada-polia-rosto|Remada na polia baixa até o queixo|remada-alta|g|||Puxe a barra da polia baixa até o queixo com os cotovelos mais altos que as mãos.
+remada-alta-halt|Remada alta (halteres)|remada-alta|h|||Puxe os halteres até o peito alto com os cotovelos subindo para os lados.
+remada-alta-polia-barra|Remada alta (polia)|remada-alta|g|||Puxe a barra da polia baixa até o peito com os cotovelos acima das mãos.
+remada-alta-smith|Remada alta no Smith|remada-alta||||Pegada na largura dos ombros. Puxe a barra até o peito alto, cotovelos subindo.
+remada-alta-kb|Puxada alta sumô (kettlebell)|remada-alta|h|||Pés afastados. Suba o kettlebell do chão até o queixo estendendo as pernas e puxando com os braços.
+rotacao-externa|Rotação externa de ombro (halter)|crucifixo-inv|||i|Deitado de lado, cotovelo colado ao corpo a 90°. Gire o antebraço para cima. Carga bem leve.
+rotacao-externa-polia|Rotação externa na polia|face-pull|||i|Cotovelo colado ao corpo a 90°. Gire o antebraço para fora contra o cabo, devagar.
+rotacao-interna-polia|Rotação interna na polia|face-pull|||i|Cotovelo colado ao corpo a 90°. Gire o antebraço para dentro, em direção à barriga.
+rotacao-elastico|Rotação externa com elástico|face-pull|b||i|Cotovelo junto ao corpo. Abra o antebraço para fora esticando o elástico.
+halo-kb|Halo com kettlebell|desenv-halt|||i|Segure o kettlebell de cabeça para baixo e gire ao redor da cabeça, devagar, nos dois sentidos.
+encolhimento-barra|Encolhimento (barra)|encolhimento|g|||Barra à frente, braços retos. Suba os ombros em direção às orelhas, segure e desça.
+encolhimento-barra-costas|Encolhimento com barra atrás do corpo|encolhimento|g|||Barra atrás das coxas. Suba os ombros sem dobrar os cotovelos.
+encolhimento-maq|Encolhimento na máquina|encolhimento|g|||Ombros sob o apoio. Suba o máximo que conseguir e desça devagar.
+encolhimento-polia|Encolhimento na polia|encolhimento|g|||Segure a barra da polia baixa. Suba os ombros e segure 1 segundo no alto.
+encolhimento-smith|Encolhimento no Smith|encolhimento|g|||Barra atrás ou à frente do corpo. Suba os ombros sem girar.
+# ---------- BÍCEPS ----------
+rosca-ez|Rosca direta (barra W)|rosca-barra||||A barra W é mais confortável para o punho. Cotovelos fixos e suba sem balançar o tronco.
+rosca-barra-fechada|Rosca direta pegada fechada (barra)|rosca-barra||||Mãos mais próximas. Trabalha mais a parte de fora do bíceps.
+rosca-barra-aberta|Rosca direta pegada aberta (barra)|rosca-barra||||Mãos mais abertas que os ombros. Trabalha mais a parte de dentro do bíceps.
+rosca-arrastada|Rosca arrastada (barra)|rosca-barra||||Leve os cotovelos para trás enquanto sobe, arrastando a barra rente ao corpo.
+rosca-halt-simult|Rosca direta (halteres)|rosca-halt||||Suba os dois halteres juntos girando a palma para cima. Cotovelos fixos.
+rosca-sentado|Rosca sentado (halteres)|rosca-halt||||Sentado, costas retas. Sem impulso, suba os halteres girando a palma para cima.
+rosca-martelo-alt|Rosca martelo alternada (halteres)|martelo||||Pegada neutra, um braço de cada vez. Cotovelos colados ao corpo.
+rosca-martelo-cruzada|Rosca martelo cruzada (halter)|martelo||||Suba o halter em diagonal em direção ao ombro oposto.
+rosca-martelo-corda|Rosca martelo na corda (polia)|rosca-polia||||Pegada neutra na corda. Suba até o peito com os cotovelos fixos.
+rosca-martelo-inc|Rosca martelo inclinada (halteres)|rosca-inclinada||||Encosto a 45°, pegada neutra. Suba sem levar os cotovelos à frente.
+rosca-martelo-scott|Rosca martelo no Scott (halteres)|rosca-scott|h|||Braços no apoio, pegada neutra. Suba e desça devagar sem estender totalmente.
+rosca-scott-halt|Rosca Scott unilateral (halter)|rosca-scott|h|||Um braço no apoio. Desça até quase estender e suba sem tirar o braço do banco.
+rosca-scott-halt-dupla|Rosca Scott (halteres)|rosca-scott|h|||Os dois braços no apoio. Suba os halteres juntos e desça devagar.
+rosca-scott-polia|Rosca Scott na polia|rosca-scott||||Banco Scott de frente para a polia baixa. O cabo mantém a tensão até o fim.
+rosca-scott-maq|Rosca Scott (máquina)|rosca-scott||||Braços no apoio da máquina. Suba e desça controlando, sem bater o peso.
+rosca-maq|Rosca bíceps (máquina)|rosca-polia||||Ajuste o banco para o cotovelo ficar alinhado ao eixo da máquina.
+rosca-polia-alta|Rosca na polia alta (bíceps em cruz)|rosca-polia||||Braços abertos na altura dos ombros. Traga as mãos em direção às orelhas.
+rosca-polia-uni|Rosca unilateral na polia|rosca-polia||||Um braço por vez. Cotovelo colado ao corpo, suba até o ombro.
+rosca-polia-deitado|Rosca deitado na polia|rosca-polia||||Deitado no chão de frente para a polia baixa. Cotovelos fixos ao lado do corpo.
+rosca-aranha|Rosca aranha (barra W)|rosca-scott||||Peito apoiado na parte de trás do banco Scott, braços pendurados. Suba sem balançar.
+rosca-inc-barra|Rosca com barra deitado no banco inclinado|rosca-scott||||Peito no banco inclinado, braços soltos. Suba a barra só dobrando os cotovelos.
+rosca-prona-inc|Rosca deitado de barriga (halteres)|rosca-inclinada||||Peito no banco inclinado, braços pendurados. Suba os halteres sem mexer os ombros.
+rosca-zottman|Rosca Zottman (halteres)|rosca-halt||||Suba com a palma para cima, gire no alto e desça com a palma para baixo.
+rosca-inversa-halt|Rosca inversa (halteres)|rosca-inversa|h|||Palmas para baixo. Suba com os cotovelos fixos. Trabalha também o antebraço.
+rosca-inversa-polia|Rosca inversa na polia|rosca-inversa||||Palmas para baixo na barra da polia baixa. Suba até o peito com os cotovelos fixos.
+rosca-inversa-scott|Rosca inversa no Scott (barra W)|rosca-inversa||||Braços no apoio, palmas para baixo. Suba e desça devagar.
+rosca-concentrada-pe|Rosca concentrada em pé (halter)|rosca-concentrada||||Tronco inclinado, braço solto. Suba o halter até o ombro sem mexer o cotovelo.
+rosca-concentrada-barra|Rosca concentrada sentado (barra)|rosca-concentrada|g|||Sentado, cotovelos entre os joelhos. Suba a barra curta até o peito.
+# ---------- ANTEBRAÇO (no grupo bíceps) ----------
+punho-flexao-barra|Rosca de punho (barra, antebraço)|rosca-inversa|||i|Antebraços apoiados nas coxas, palmas para cima. Suba só o punho e desça devagar.
+punho-extensao-barra|Rosca de punho invertida (barra, antebraço)|rosca-inversa|||i|Palmas para baixo e antebraços apoiados. Suba as costas da mão só com o punho.
+punho-flexao-halt|Rosca de punho (halteres, antebraço)|rosca-inversa|h||i|Antebraços no banco, palmas para cima. Suba o halter só com o punho.
+punho-extensao-halt|Rosca de punho invertida (halteres, antebraço)|rosca-inversa|h||i|Antebraços no banco, palmas para baixo. Suba as costas da mão e desça devagar.
+punho-atras|Rosca de punho atrás do corpo (barra, antebraço)|rosca-inversa|||i|Barra atrás do quadril, palmas para trás. Feche os punhos subindo a barra.
+punho-polia|Rosca de punho na polia (antebraço)|rosca-inversa|||i|Sentado de frente para a polia baixa, antebraços nas coxas. Suba só o punho.
+rolo-punho|Rolo de punho (antebraço)|rosca-inversa|h||i|Braços esticados à frente. Enrole a corda girando os punhos até o peso subir, depois desenrole.
+aperto-anilha|Pinça com anilhas (antebraço)|rosca-inversa|h||i|Segure duas anilhas lisas juntas só com os dedos e fique parado pelo tempo combinado.
+# ---------- TRÍCEPS ----------
+pulley-v|Tríceps pulley com barra V (polia)|pulley||||Cotovelos colados ao corpo. Empurre até estender e volte até 90°.
+pulley-inverso|Tríceps pulley pegada invertida (polia)|pulley||||Palmas para cima. Estenda os braços para baixo com os cotovelos fixos.
+pulley-uni|Tríceps unilateral na polia|pulley||||Um braço por vez, pegada no puxador. Estenda para baixo sem afastar o cotovelo do corpo.
+triceps-corda-acima|Tríceps francês na corda (polia)|frances|g|||De costas para a polia, corda atrás da cabeça. Estenda os braços para a frente e para cima.
+triceps-polia-acima-uni|Tríceps unilateral acima da cabeça (polia)|frances|g|||De costas para a polia baixa. Estenda o braço acima da cabeça com o cotovelo apontando para cima.
+triceps-polia-deitado|Tríceps testa na polia (deitado)|testa||||Deitado com a cabeça perto da polia baixa. Estenda os braços para o alto.
+triceps-polia-inc|Tríceps testa na polia (banco inclinado)|testa||||Banco inclinado de costas para a polia. Estenda os braços acima da cabeça.
+triceps-polia-ajoelhado|Tríceps ajoelhado na polia alta|frances|g|||De costas para a polia, ajoelhado. Estenda os braços à frente da cabeça.
+triceps-maq|Tríceps na máquina|pulley||||Cotovelos apoiados. Estenda os braços até quase travar e volte devagar.
+mergulho-maq|Mergulho na máquina|paralelas||||Sentado, empurre as pegadas para baixo até estender os braços.
+mergulho-anel|Mergulho nas argolas|paralelas||||Argolas instáveis: desça devagar até 90° nos cotovelos e empurre. Avançado.
+mergulho-peso|Mergulho no banco com peso|mergulho||||Anilha sobre as coxas. Desça flexionando os cotovelos para trás e suba.
+testa-ez|Tríceps testa (barra W)|testa||||Barra W para conforto dos punhos. Desça até a testa e estenda.
+testa-ez-nuca|Tríceps testa atrás da cabeça (barra W)|testa||||Desça a barra para trás da cabeça, alongando mais o tríceps.
+testa-inc|Tríceps testa no banco inclinado (barra)|testa||||Banco inclinado. Desça a barra para trás da cabeça com os cotovelos fixos.
+testa-dec|Tríceps testa no banco declinado (barra W)|testa||||Banco declinado. Desça a barra até a testa e estenda sem abrir os cotovelos.
+testa-halt-uni|Tríceps testa unilateral (halter)|testa-halt||||Deitado, um halter. Desça ao lado da cabeça e estenda com o cotovelo fixo.
+testa-halt-dec|Tríceps testa declinado (halteres)|testa-halt||||Banco declinado. Desça os halteres ao lado da cabeça e estenda.
+testa-halt-pronado|Tríceps testa pegada pronada (halteres)|testa-halt||||Palmas para os pés. Desça os halteres em direção à testa e estenda.
+tate|Tríceps Tate (halteres)|testa-halt||||Deitado, halteres acima do peito com as palmas para os pés. Desça dobrando os cotovelos para fora até o peito.
+jm-press|JM press (barra)|supino-fechado||||Mistura de supino fechado e testa: desça a barra em direção ao queixo dobrando os cotovelos.
+supino-fechado-halt|Supino fechado (halteres)|supino-fechado|h|||Halteres encostados um no outro. Desça até o peito com os cotovelos rentes ao corpo.
+supino-fechado-ez|Supino fechado (barra W)|supino-fechado||||Pegada fechada na barra W. Cotovelos rentes ao corpo.
+supino-fechado-smith|Supino fechado no Smith|supino-fechado||||Pegada na largura dos ombros. Cotovelos rentes ao corpo e desça até o peito.
+supino-inverso|Supino pegada invertida (barra)|supino-fechado||||Palmas voltadas para você. Desça até o peito baixo. Use alguém para ajudar.
+supino-chao|Supino no chão (barra)|supino-fechado||||Deitado no chão. Desça até os cotovelos tocarem o chão e empurre.
+supino-chao-halt|Supino no chão (halteres)|supino-fechado|h|||Deitado no chão. Desça até os cotovelos tocarem o chão e empurre.
+frances-uni|Tríceps francês unilateral (halter)|frances||||Um halter atrás da cabeça. Estenda o braço para cima com o cotovelo apontando para o teto.
+frances-sentado|Tríceps francês sentado (halter)|frances||||Sentado com encosto. Halter atrás da cabeça com as duas mãos, estenda para cima.
+frances-barra|Tríceps francês em pé (barra)|frances|g|||Barra atrás da cabeça. Estenda os braços para cima com os cotovelos fixos.
+frances-kb|Tríceps francês (kettlebell)|frances||||Segure o kettlebell pelas laterais da alça atrás da cabeça e estenda para cima.
+frances-toalha|Tríceps com toalha (sem peso)|frances|b|||Uma mão puxa a toalha para baixo nas costas enquanto a outra estende o braço acima da cabeça.
+coice-duplo|Tríceps coice (dois halteres)|triceps-coice||||Tronco inclinado, braços colados ao corpo. Estenda os dois cotovelos levando os halteres para trás.
+triceps-coice-polia|Tríceps coice na polia|triceps-coice|g|||Tronco inclinado de frente para a polia baixa. Estenda o braço para trás com o cotovelo fixo.
+flexao-fechada|Flexão de braço fechada|flexao||triceps|c|Mãos juntas sob o peito. Desça com os cotovelos rentes ao corpo.
+flexao-fechada-inc|Flexão fechada inclinada (mãos no banco)|flexao-inc||triceps|c|Mãos juntas no banco. Desça o peito com os cotovelos rentes ao corpo.
+triceps-corpo|Tríceps com peso do corpo (barra baixa)|mergulho||||Mãos numa barra baixa, corpo inclinado. Dobre os cotovelos levando a testa até a barra e estenda.
