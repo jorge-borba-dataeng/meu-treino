@@ -483,3 +483,14 @@ body{background:linear-gradient(180deg,var(--top),var(--bg) 420px) no-repeat,var
 .gph .gimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--card2)}
 .gph.logo .gimg{object-fit:contain;background:#fff;padding:6px}
 .gph .gnum{position:absolute;right:3px;bottom:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:rgba(0,0,0,.62);color:#fff;font:700 11px/18px var(--fb,inherit);text-align:center}
+
+/* painel Saúde do app (só para quem administra) */
+.sdst{display:flex;flex-direction:column;gap:2px;border-left:4px solid #2fa66a}
+.sdst.warn{border-left-color:var(--warn,#e0a100)}
+.sdbar{height:10px;background:var(--card2);margin:8px 0 10px}.sdbar>i{display:block;height:100%}
+.sdtab{display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.sdfn{display:flex;flex-direction:column;gap:6px;padding:6px 0}.sdfn+.sdfn{border-top:1px solid var(--line)}
+.sdbars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:44px;align-items:end}
+.sdbars span{display:flex;flex-direction:column-reverse;height:100%;background:var(--card2);border-radius:6px;overflow:hidden}
+.sdbars i{display:block;width:100%}.sdbars i.o{background:#2fa66a}.sdbars i.e{background:#d93a3a}
+.sdbad{color:#d93a3a;font-weight:700}

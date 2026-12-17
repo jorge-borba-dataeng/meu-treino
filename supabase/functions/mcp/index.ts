@@ -78,8 +78,20 @@ const Dieta = z.object({
   }).optional(),
 })
 
-Deno.serve(
-  pipeline(
+// Painel de saúde: conta só se a chamada deu certo ou falhou, por dia. Nada da pessoa, nada do que ela pediu.
+// Usa a chave de serviço que o próprio Supabase põe no ambiente da função (nunca vai para o app).
+function contar(ok: boolean) {
+  const url = Deno.env.get('SUPABASE_URL'), chave = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !chave) return
+  const p = fetch(url + '/rest/v1/rpc/saude_contar', {
+    method: 'POST',
+    headers: { apikey: chave, Authorization: 'Bearer ' + chave, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_funcao: 'mcp', p_ok: ok }),
+  }).then((r) => r.body?.cancel(), () => {})
+  try { EdgeRuntime.waitUntil(p) } catch { /* segue sem contar */ }
+}
+
+const app = pipeline(
     [withOAuthProtectedResource(), withSupabase({ auth: 'user' })],
     async (req, { supabase, userClaims }) => {
       const handler = createMcpHandler(() => {
@@ -225,5 +237,12 @@ Deno.serve(
       })
       return handler.fetch(req)
     },
-  ),
-)
+  )
+
+// Só as chamadas de verdade (POST) entram na conta; 401 é o pedido normal de login, não é falha.
+Deno.serve(async (req, info) => {
+  let r: Response
+  try { r = await app(req, info as never) } catch (e) { if (req.method === 'POST') contar(false); throw e }
+  if (req.method === 'POST') contar(r.status < 500)
+  return r
+})

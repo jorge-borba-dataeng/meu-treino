@@ -30,6 +30,12 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
   auth: { persistSession: false },
 })
 
+// Painel de saúde: conta só se a chamada deu certo ou falhou, por dia. Nada da pessoa, nada de localização.
+function contar(ok: boolean) {
+  const p = admin.rpc('saude_contar', { p_funcao: 'lembrete', p_ok: ok }).then(() => {}, () => {})
+  try { EdgeRuntime.waitUntil(p) } catch { /* segue sem contar */ }
+}
+
 function cors(origem: string | null) {
   const ok = origem && ORIGENS.includes(origem)
   return {
@@ -122,7 +128,7 @@ async function enviar(c: Cfg) {
   return { avisos: ok, removidos: fora }
 }
 
-Deno.serve(async (req) => {
+async function atender(req: Request): Promise<Response> {
   const h = cors(req.headers.get('Origin'))
   if (req.method === 'OPTIONS') return new Response('ok', { headers: h })
   if (req.method !== 'POST') return json({ erro: 'método não aceito' }, 405, h)
@@ -168,4 +174,11 @@ Deno.serve(async (req) => {
     console.error('lembrete: erro interno')
     return json({ erro: 'tente de novo mais tarde' }, 500, h)
   }
+}
+
+Deno.serve(async (req) => {
+  let r: Response
+  try { r = await atender(req) } catch (e) { if (req.method === 'POST') contar(false); throw e }
+  if (req.method === 'POST') contar(r.status < 500)
+  return r
 })

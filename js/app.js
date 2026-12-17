@@ -952,7 +952,7 @@ function viewProfile(){
    '<div class="col pfs2"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Montar meu treino</button><button class="btn sm ghost" data-a="pfstep" data-v="1">Voltar</button></div>':
    first?'<button class="btn pri lg" data-a="saveprofile" data-gen="1">Montar meu treino</button>':
    '<div class="col"><button class="btn pri lg" data-a="saveprofile" data-gen="1">Salvar e remontar o plano</button><button class="btn lg" data-a="saveprofile" data-gen="0">Salvar só o perfil</button></div>')+
-  (first?'':themeCard()+aiCard()+remCard()+acctCard(false)+backupCard())+
+  (first?'':themeCard()+aiCard()+remCard()+acctCard(false)+backupCard()+saudeCard())+
   '</div>';
 }
 /* ---------- Lembrete de treino (web push gratuito do próprio navegador) ----------
@@ -992,6 +992,47 @@ function remOff(){
 }
 /* ao entrar: se o fuso do celular mudou, regrava os horários em UTC sem perguntar nada */
 function remResync(){try{var c=remCfg();if(c.on&&remOk()&&Notification.permission==='granted'&&c.off!==new Date().getTimezoneOffset()){UI.rem=c;remOn(true)}}catch(e){}}
+/* ---------- Saúde do app (só aparece para quem administra o app; quem confere é o servidor) ----------
+   Só números somados, calculados na hora em que o painel abre. Nada de nome, e-mail ou localização.
+   Para as outras contas o servidor devolve vazio e o cartão nem aparece. */
+var SFN=[['academias','Busca de academias'],['mcp','Conector de IA'],['lembrete','Lembrete de treino']];
+function admCheck(force){if(!S.uid||!navigator.onLine||(!force&&UI.adm!==undefined))return;var sb=sbClient();if(!sb)return;var uid=S.uid;if(!force)UI.adm=null;
+  if(UI.modal&&UI.modal.t==='saude')UI.modal.busy=true;
+  sb.rpc('painel_saude').then(function(r){if(S.uid!==uid)return;UI.adm=!r.error&&r.data&&typeof r.data==='object'?r.data:false;var m=UI.modal;if(m&&m.t==='saude')m.busy=false;if(UI.tab==='perfil'||m)render()},
+    function(){if(S.uid!==uid)return;var m=UI.modal;if(m&&m.t==='saude'){m.busy=false;m.off=true;render()}else UI.adm=false})}
+function saudeCard(){admCheck();if(!UI.adm||typeof UI.adm!=='object')return '';
+  return '<div class="card col"><b>Saúde do app</b><p class="sm mut">Só você vê este cartão. Usuários, banco de dados e falhas das funções, em números somados.</p><button class="btn" data-a="saude">Abrir painel</button></div>'}
+function mb(b){return (b/1048576).toLocaleString('pt-BR',{maximumFractionDigits:b<10485760?1:0})+' MB'}
+function saudeHTML(m){
+  var d=UI.adm&&typeof UI.adm==='object'?UI.adm:null;
+  var h='<div class="col"><div class="row between"><h2>Saúde do app</h2><button class="btn sm" data-a="close">Fechar</button></div>';
+  if(!d)return h+'<p class="sm">Não consegui ler o painel agora. Tente de novo com internet.</p></div>';
+  var pct=d.limite_bytes?d.banco_bytes/d.limite_bytes*100:0,hoje=String(d.hoje||''),fs=Array.isArray(d.funcoes)?d.funcoes:[];
+  var dias=[];try{var b=new Date(hoje+'T12:00:00Z');for(var i=6;i>=0;i--){var x=new Date(b.getTime()-i*864e5);dias.push(x.toISOString().slice(0,10))}}catch(e){}
+  var errHoje=0,okHoje=0;fs.forEach(function(f){if(f.dia===hoje){errHoje+=+f.erro||0;okHoje+=+f.ok||0}});
+  var alerta=pct>=80?'O banco passou de 80% do limite grátis.':errHoje&&errHoje>=okHoje?'Hoje as funções falharam mais do que acertaram.':errHoje?'Houve '+errHoje+' falha'+(errHoje>1?'s':'')+' hoje nas funções.':'';
+  var em='';try{em=new Date(d.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch(e){}
+  h+='<p class="xs mut">Calculado agora'+(em?', às '+em:'')+'. Só números somados, nada de nome, e-mail ou localização.</p>'+
+  '<div class="card sdst'+(alerta?' warn':'')+'"><b>'+(alerta?'Atenção':'Tudo certo')+'</b><span class="sm">'+(alerta||'Banco folgado e nenhuma falha hoje.')+'</span></div>'+
+  '<p class="kl">Usuários</p><div class="kpis grid3">'+kpi('Contas',fmt(d.contas),d.novas_7d?'+'+d.novas_7d+' em 7 dias':'nenhuma nova em 7 dias')+kpi('Ativos hoje',fmt(d.ativos_1d),'últimas 24 h')+kpi('Ativos 7 dias',fmt(d.ativos_7d),fmt(d.ativos_30d)+' em 30 dias')+'</div>'+
+  '<p class="xs mut">Ativo é quem entrou no app ou salvou algo no período.</p>'+
+  '<p class="kl">Banco de dados</p><div class="card col"><div class="row between"><b>'+mb(d.banco_bytes)+'</b><span class="sm mut">de '+mb(d.limite_bytes)+' grátis</span></div>'+
+  '<div class="bar sdbar" role="img" aria-label="'+pct.toFixed(1).replace('.',',')+'% usado"><i style="width:'+Math.max(1,Math.min(100,pct)).toFixed(1)+'%"></i></div>'+
+  '<div class="sdtab">'+Object.keys(d.tabelas||{}).map(function(k){return '<span class="sm">'+esc(k)+'</span><b class="sm">'+fmt(+d.tabelas[k]||0)+'</b>'}).join('')+'</div></div>'+
+  '<p class="kl">Funções do servidor, últimos 7 dias</p><div class="card col">'+SFN.map(function(n){
+    var por={};fs.forEach(function(f){if(f.funcao===n[0])por[f.dia]=f});var mx=1;dias.forEach(function(dd){var f=por[dd];if(f)mx=Math.max(mx,(+f.ok||0)+(+f.erro||0))});
+    var t=por[hoje]||{ok:0,erro:0},tot=dias.reduce(function(a,dd){var f=por[dd];return a+(f?(+f.ok||0)+(+f.erro||0):0)},0);
+    return '<div class="sdfn"><div class="row between"><b class="sm">'+n[1]+'</b><span class="xs'+(t.erro?' sdbad':' mut')+'">Hoje: '+fmt(t.ok)+' ok'+(t.erro?', '+fmt(t.erro)+' falha'+(t.erro>1?'s':''):'')+'</span></div>'+
+    '<div class="sdbars" aria-hidden="true">'+dias.map(function(dd){var f=por[dd]||{ok:0,erro:0},ok=+f.ok||0,er=+f.erro||0;
+      return '<span title="'+dd.slice(8,10)+'/'+dd.slice(5,7)+'"><i class="o" style="height:'+(ok/mx*100).toFixed(0)+'%"></i><i class="e" style="height:'+(er/mx*100).toFixed(0)+'%"></i></span>'}).join('')+'</div>'+
+    (tot?'':'<p class="xs mut">Sem chamadas nos últimos 7 dias.</p>')+'</div>'}).join('')+
+  '<p class="xs mut">Verde é sucesso, vermelho é falha. O contador guarda só 7 dias e se apaga sozinho.</p></div>'+
+  '<p class="xs mut">Tráfego e velocidade das funções ficam no painel do próprio Supabase, que também é grátis.</p>'+
+  '<div class="row wrap"><button class="btn grow" data-a="saudeup"'+(m.busy?' disabled':'')+'>'+(m.busy?'Atualizando…':'Atualizar')+'</button>'+
+  '<a class="btn grow" href="https://supabase.com/dashboard/project/ofdavkuuufmqrrnarnjq/reports" target="_blank" rel="noopener noreferrer">Abrir o Supabase</a></div>'+
+  (m.off?'<p class="sm" role="status">Não consegui atualizar agora. Os números acima são da última leitura.</p>':'')+'</div>';
+  return h;
+}
 /* ---------- Backup: exportar e importar os dados deste aparelho ---------- */
 function backupCard(){
   return '<div class="card col"><b>Backup dos seus dados</b><p class="sm mut">Tudo fica salvo neste aparelho. Exporte um arquivo para guardar ou levar para outro celular, e importe para restaurar.</p>'+
@@ -1786,6 +1827,7 @@ function modalHTML(){
   if(m.t==='plus')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Registrar">'+plusModal()+'</div></div>';
   if(m.t==='aiadj')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Ajustar com a sua IA">'+aiAdjModal()+'</div></div>';
   if(m.t==='hist')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(m.k==='dt'?'Dietas anteriores':'Treinos anteriores')+'">'+histHTML(m)+'</div></div>';
+  if(m.t==='saude')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Saúde do app">'+saudeHTML(m)+'</div></div>';
   if(m.t==='qz')return '<div class="modal" data-a="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+QZ[m.k].t+'">'+qzHTML(m)+'</div></div>';
   var d=S.plan&&planDay(),h='';
   if(m.t==='ex'){
@@ -2195,6 +2237,8 @@ document.addEventListener('click',function(ev){
   else if(a==='day'){UI.day=+v;render()}
   else if(a==='open'){UI.modal={t:'ex',i:+v};render()}
   else if(a==='close'){UI.modal=null;render()}
+  else if(a==='saude'){if(!UI.adm||typeof UI.adm!=='object')return;UI.modal={t:'saude'};render()}
+  else if(a==='saudeup'){var sm=UI.modal;if(!sm||sm.t!=='saude'||sm.busy)return;sm.off=false;admCheck(true);render()}
   else if(a==='start')startSession();
   else if(a==='saveedit'){
     var it=planDay().items[+v];
@@ -2411,7 +2455,7 @@ function stopCloud(){
   unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];
   if(unsubMeta){try{unsubMeta()}catch(e){}unsubMeta=null}
   if(S.cloud){try{S.cloud.close()}catch(e){}}
-  S.cloud=null;S.C=null;S.uid=null;S.user=null;UI.sync='';
+  S.cloud=null;S.C=null;S.uid=null;S.user=null;UI.sync='';UI.adm=undefined;
 }
 function startCloud(user){
   if(CONECTAR){var volta='oauth/consent.html?authorization_id='+encodeURIComponent(CONECTAR);CONECTAR=null;location.replace(volta);return}
