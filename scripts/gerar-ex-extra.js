@@ -2,7 +2,7 @@
 // Lista inspirada no free-exercise-db (github.com/yuhonas/free-exercise-db, domínio público / Unlicense);
 // nomes e dicas foram escritos em português para o Meu Treino.
 // Formato de cada linha: id|nome|parecido_com|equip(b/h/g)|grupo|tipo(c/i)|dica
-//   parecido_com: id de um exercício do catálogo principal (empresta bonequinho, grupo, tipo e medida).
+//   parecido_com: id de um exercício do catálogo principal (empresta família, grupo, tipo e medida; o bonequinho próprio vai em js/figs.js).
 // Uso: node scripts/gerar-ex-extra.js
 const fs = require('fs');
 const path = require('path');
@@ -13,7 +13,7 @@ const fim = src.indexOf('var EXBY');
 const { GL, EX } = new Function('window', src.slice(ini, fim) + ';return {GL:GL,EX:EX};')({}); // só o catálogo principal
 const pi = src.indexOf('var POSES={');
 const poses = new Set();
-src.slice(pi, src.indexOf('\n};', pi)).split('\n').forEach((l) => { const m = /^([a-z0-9]+):\{/.exec(l); if (m) poses.add(m[1]); });
+(src.slice(pi, src.indexOf('\n};', pi)).match(/[a-z0-9]+(?=:')/g) || []).forEach((k) => poses.add(k));
 
 const core = {};
 EX.forEach((e) => { core[e.id] = e; });

@@ -52,7 +52,8 @@ Endereço do conector: `https://<projeto>.supabase.co/functions/v1/mcp`. O Claud
 index.html, manifest.webmanifest, sw.js   app, instalação e cache offline
 css/app.css                               visual
 js/app.js                                 telas e lógica do app
-js/fig.js                                 bonequinhos animados (canvas)
+js/fig.js                                 bonequinhos animados: esqueleto em 3D, câmera e desenho (canvas)
+js/figs.js                                o movimento de cada exercício (um bonequinho para cada um)
 js/icons.js                               ícones em SVG
 js/corpo.js                               medidas e fotos, só no aparelho
 js/theme.js                               tema claro, escuro ou automático
@@ -83,6 +84,16 @@ python3 -m http.server 8080
 ```
 
 Depois abra http://localhost:8080. O service worker funciona em localhost e em HTTPS. O login e a busca de academias usam o Supabase de verdade.
+
+## Bonequinhos dos exercícios
+
+Cada exercício do catálogo tem o próprio movimento em `js/figs.js`, com o mesmo `id`. O começo do arquivo explica o formato. Depois de criar ou mudar um exercício, rode:
+
+```
+node scripts/conferir-bonecos.js
+```
+
+O script confere todos quadro a quadro: juntas dobrando para o lado certo, ossos sempre do mesmo tamanho, nada pulando nem atravessando o chão, e nenhum exercício com o desenho de outro. A publicação só segue se ele passar. Ele não substitui olhar: uma posição estranha, mas possível, passa.
 
 ## Publicar
 

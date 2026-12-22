@@ -1,9 +1,9 @@
 /* Service worker do Meu Treino: guarda o app para abrir sem internet.
    Troque VERSION a cada publicação; o app avisa que há versão nova. */
-const VERSION = 'mt-2026-12-22-40';
+const VERSION = 'mt-2026-12-22-41';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'js/config.js', 'vendor/supabase.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'js/theme.js', 'js/cloud.js', 'js/ex-extra.js', 'js/icons.js', 'js/fig.js', 'js/corpo.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',
+  'css/app.css', 'js/config.js', 'vendor/supabase.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'js/theme.js', 'js/cloud.js', 'js/ex-extra.js', 'js/icons.js', 'js/figs.js', 'js/fig.js', 'js/corpo.js', 'js/app.js', 'js/pwa.js', 'fonts/fonts.css',
   'fonts/mttext-400.woff2', 'fonts/mttext-500.woff2', 'fonts/mttext-600.woff2', 'fonts/mttext-700.woff2',
   'fonts/mtwide-700.woff2', 'fonts/mtwide-800.woff2', 'fonts/mtnum-700.woff2', 'fonts/mtnum-800.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',

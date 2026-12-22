@@ -299,189 +299,27 @@ function exResHTML(m,d){
 }
 function eqLabel(e){return e.r==='b'?'Sem equipamento':(e.r==='h'?'Halteres':'Máquina ou barra')}
 
-/* ---------- Figuras animadas (ordem: cabeça, ombro, cotovelo, mão, quadril, joelho, pé, [joelho2, pé2], [cotovelo2, mão2]) ---------- */
-var ST=[100,30,100,46,100,68,102,88,100,80,100,114,100,148];
-var STL=[100,114,100,148];
-var HANG_A=[98,36,100,50,103,28,104,8,100,86,101,118,100,148];
-var BENCH_LEGS=[106,116,136,104,142,150];
-var HING_A=[131,57,118,64,120,86,121,108,84,84,92,116,98,148];
+/* ---------- Figuras animadas ---------- */
+/* Cada exercício do catálogo tem o próprio bonequinho: movimentos em js/figs.js, cálculo e desenho em js/fig.js.
+   As famílias abaixo juntam exercícios parecidos. Servem para as sugestões de troca, para o campo "a" dos treinos
+   que as IAs montam e para exercícios fora do catálogo, que usam o bonequinho do exercício indicado aqui. */
 var POSES={
-squat:{wt:1,wr:8,A:[100,30,100,46,90,56,103,45,100,80,100,114,100,148],B:[110,57,106,72,98,86,109,71,88,104,124,116,100,148]},
-bwsquat:{A:[100,30,100,46,120,46,140,46,100,80,100,114,100,148],B:[110,57,106,72,126,72,146,72,88,104,124,116,100,148]},
-goblet:{wt:1,wr:6,A:[100,30,100,46,104,64,112,52,100,80,100,114,100,148],B:[110,57,106,72,114,88,120,76,88,104,124,116,100,148]},
-hinge:{wt:1,wr:8,A:[100,30,100,46,102,68,104,90,100,80,100,114,100,148],B:HING_A},
-hingedb:{wt:1,wr:5,A:[100,30,100,46,102,68,104,90,100,80,100,114,100,148,100,114,100,148,98,68,96,90],B:[131,57,118,64,120,86,121,110,84,84,94,116,98,148,94,116,98,148,116,86,117,110]},
-deadlift:{wt:1,wr:9,A:[130,70,116,84,118,106,118,128,86,110,112,122,100,148],B:[100,30,100,46,102,68,104,90,100,80,100,114,100,148]},
-bench:{wt:1,wr:8,A:[40,114,58,116,60,94,60,74].concat(BENCH_LEGS),B:[40,114,58,116,72,120,60,102].concat(BENCH_LEGS)},
-benchdb:{wt:1,wr:5,A:[40,114,58,116,58,94,58,74].concat(BENCH_LEGS),B:[40,114,58,116,80,114,68,104].concat(BENCH_LEGS)},
-incline:{wt:1,wr:5,A:[46,98,60,104,66,84,72,64,104,122,134,110,142,150],B:[46,98,60,104,78,106,66,92,104,122,134,110,142,150]},
-fly:{wt:1,wr:5,A:[40,114,58,116,61,96,61,76].concat(BENCH_LEGS),B:[40,114,58,116,72,106,86,112].concat(BENCH_LEGS)},
-pec:{A:[88,60,88,76,70,80,76,58,90,112,120,108,122,148],B:[88,60,88,76,108,80,116,60,90,112,120,108,122,148]},
-cross:{A:[100,30,100,46,84,52,70,44,100,80,100,114,100,148],B:[100,30,100,46,112,64,126,80,100,80,100,114,100,148]},
-pushup:{A:[50,102,64,104,64,126,64,146,112,124,138,136,162,146],B:[52,134,66,132,82,138,64,146,112,138,138,142,162,146]},
-ohp:{wt:1,wr:8,A:[100,30,100,46,106,64,108,44,100,80,100,114,100,148],B:[100,30,100,46,108,28,104,8,100,80,100,114,100,148]},
-ohpseat:{wt:1,wr:5,A:[94,56,94,72,104,84,104,64,96,112,124,110,126,148],B:[94,56,94,72,100,50,100,30,96,112,124,110,126,148]},
-lat:{wt:1,wr:5,A:ST,B:[100,30,100,46,120,48,140,48,100,80,100,114,100,148]},
-front:{wt:1,wr:5,A:ST,B:[100,30,100,46,116,40,134,26,100,80,100,114,100,148]},
-rfly:{wt:1,wr:5,A:HING_A,B:[131,57,118,64,130,78,150,86,84,84,92,116,98,148]},
-shrug:{wt:1,wr:5,A:ST,B:[100,24,100,40,100,62,102,82,100,80,100,114,100,148]},
-row:{wt:1,wr:8,A:HING_A,B:[131,57,118,64,104,80,124,90,84,84,92,116,98,148]},
-row1:{wt:1,wr:6,A:[147,74,134,78,134,100,134,120,96,88,94,118,96,148,94,118,96,148,138,92,138,102],B:[147,74,134,78,118,88,132,100,96,88,94,118,96,148,94,118,96,148,138,92,138,102]},
-invrow:{A:[46,108,60,114,61,98,62,82,104,126,128,136,152,146],B:[48,98,62,102,78,92,62,82,104,122,128,134,152,146]},
-srow:{A:[86,68,86,84,108,88,130,92,80,120,112,116,118,148],B:[86,68,86,84,76,100,100,98,80,120,112,116,118,148]},
-facepull:{A:[100,30,100,46,122,46,143,44,100,80,100,114,100,148],B:[100,30,100,46,116,38,102,28,100,80,100,114,100,148]},
-pulldown:{A:[98,68,98,84,108,64,116,44,96,118,126,114,128,148],B:[98,68,98,84,90,102,108,88,96,118,126,114,128,148]},
-straightarm:{A:[104,30,102,46,112,30,122,14,100,80,100,114,100,148],B:[104,30,102,46,108,66,110,86,100,80,100,114,100,148]},
-pullup:{A:HANG_A,B:[98,16,100,30,114,22,104,8,100,66,102,98,100,128]},
-curl:{wt:1,wr:8,A:ST,B:[100,30,100,46,102,68,116,56,100,80,100,114,100,148]},
-curl2:{wt:1,wr:5,A:[100,30,100,46,102,68,104,88,100,80,100,114,100,148,100,114,100,148,104,66,118,54],B:[100,30,100,46,102,68,116,56,100,80,100,114,100,148,100,114,100,148,98,68,96,88]},
-hammer:{wt:1,wr:5,A:[100,56,100,72,102,94,104,114,98,108,128,106,130,148],B:[100,56,100,72,102,94,118,80,98,108,128,106,130,148]},
-preacher:{wt:1,wr:7,A:[106,60,100,76,122,92,134,112,92,112,124,108,126,148],B:[106,60,100,76,122,92,110,78,92,112,124,108,126,148]},
-tri:{A:[100,30,100,46,104,66,118,56,100,80,100,114,100,148],B:[100,30,100,46,104,66,106,86,100,80,100,114,100,148]},
-skull:{wt:1,wr:6,A:[40,114,58,116,62,92,62,72].concat(BENCH_LEGS),B:[40,114,58,116,62,92,46,100].concat(BENCH_LEGS)},
-frenchext:{wt:1,wr:6,A:[100,30,100,46,102,26,102,6,100,80,100,114,100,148],B:[100,30,100,46,104,26,92,42,100,80,100,114,100,148]},
-dip:{A:[88,52,90,68,86,88,84,108,106,102,134,122,160,146],B:[90,72,92,90,78,100,84,108,108,118,136,126,160,146]},
-lunge:{wt:1,wr:5,A:ST.concat(STL),B:[100,52,100,68,100,90,100,110,100,102,128,106,128,148,78,134,60,148]},
-bulgaro:{wt:1,wr:5,A:[100,30,100,46,100,68,102,88,100,80,106,116,110,148,86,102,66,120],B:[102,50,102,66,102,88,102,108,100,100,128,108,122,148,82,116,66,120]},
-legpress:{A:[44,126,60,122,72,114,86,116,92,128,112,100,140,88],B:[44,126,60,122,72,114,86,116,92,128,122,104,152,84]},
-legext:{A:[86,50,86,66,94,82,106,92,90,100,124,100,126,134],B:[86,50,86,66,94,82,106,92,90,100,124,100,158,94]},
-legcurl:{A:[30,114,46,118,36,130,52,134,84,120,122,120,158,122],B:[30,114,46,118,36,130,52,134,84,120,122,120,124,86]},
-legcurls:{A:[86,50,86,66,94,82,106,92,90,100,124,100,158,96],B:[86,50,86,66,94,82,106,92,90,100,124,100,116,134]},
-hipthrust:{wt:1,wr:7,A:[44,112,56,116,74,124,92,128,92,130,122,114,128,148],B:[44,112,56,116,76,114,96,106,96,108,124,110,126,148]},
-bridge:{A:[34,142,48,140,66,142,82,144,84,140,114,112,122,148],B:[34,142,52,140,68,142,84,144,86,114,116,112,122,148]},
-calf:{A:[100,30,100,46,92,58,104,42,100,80,100,114,100,148],B:[100,20,100,36,92,48,104,32,100,70,100,104,100,138]},
-calfdb:{wt:1,wr:5,A:ST,B:[100,20,100,36,100,58,102,78,100,70,100,104,100,138]},
-calfbw:{A:[100,30,100,46,118,50,134,42,100,80,100,114,100,148],B:[100,20,100,36,118,40,134,32,100,70,100,104,100,138]},
-crunch:{A:[40,134,56,138,46,124,38,128,104,140,134,112,144,146],B:[60,114,74,122,70,106,62,110,104,140,134,112,144,146]},
-legraiseflat:{A:[40,134,56,138,70,142,86,144,104,140,134,140,164,140],B:[40,134,56,138,70,142,86,144,104,140,106,108,108,76]},
-bike:{A:[58,114,66,122,56,108,48,112,104,140,134,140,164,140,130,112,146,126],B:[58,114,66,122,56,108,48,112,104,140,130,112,146,126,134,140,164,140]},
-plank:{A:[42,116,58,124,58,142,74,146,100,128,130,138,160,146],B:[42,114,58,122,58,142,74,146,100,122,130,134,160,146]},
-legraise:{A:HANG_A,B:[98,36,100,50,103,28,104,8,100,86,130,88,160,92]},
-pike:{A:[56,112,66,106,62,127,58,148,96,88,120,118,140,148],B:[62,138,68,124,84,136,58,148,92,96,118,118,140,148]},
-chinup:{A:[98,36,100,50,96,28,104,8,100,86,106,116,92,140],B:[100,16,100,32,88,24,104,8,100,66,106,96,92,120]},
-hingeuni:{A:[100,30,100,46,100,68,102,88,100,80,100,114,100,148,100,114,100,148],B:[131,57,118,64,122,86,124,108,84,84,90,116,96,148,62,86,38,90]},
-kick:{A:[110,32,108,48,126,56,146,52,98,82,100,114,100,148,104,112,92,140],B:[118,36,112,50,130,56,146,52,96,82,100,114,100,148,68,100,40,114]},
-stepup:{wt:1,wr:5,A:[100,30,100,46,100,68,102,88,100,80,122,102,118,130,96,114,92,148],B:[112,12,110,28,110,50,112,70,110,62,116,96,118,130,130,84,124,108]},
-abduct:{A:[86,52,86,68,96,84,108,92,90,102,122,98,124,134,124,102,126,138],B:[86,52,86,68,96,84,108,92,90,102,118,84,130,116,122,112,122,148]},
-calfsit:{wt:1,wr:6,A:[88,48,88,66,104,86,122,98,88,106,122,106,122,144],B:[88,48,88,66,104,86,122,98,88,106,122,106,126,136]},
-walk:{A:[103,25,102,40,93,61,88,80,100,74,112,106,116,140,87,106,66,133,111,61,124,76],B:[103,25,102,40,111,61,124,76,100,74,87,106,66,133,112,106,116,140,93,61,88,80]},
-walkout:{A:[103,33,102,48,93,69,88,88,100,82,112,114,116,148,87,114,66,141,111,69,124,84],B:[103,33,102,48,111,69,124,84,100,82,87,114,66,141,112,114,116,148,93,69,88,88]},
-run:{A:[110,37,107,53,92,69,108,81,100,86,127,107,120,140,82,115,48,119,118,72,133,58],B:[110,33,107,49,118,68,133,54,100,82,82,111,48,115,127,103,120,136,92,65,108,77]},
-runout:{A:[110,45,107,61,92,77,108,89,100,94,127,115,120,148,82,123,48,127,118,80,133,66],B:[110,40,107,56,118,75,133,61,100,89,82,118,48,122,127,110,120,143,92,72,108,84]},
-cycle:{A:[109,54,102,68,114,86,130,74,86,98,120,102,121,136,119,90,103,120],B:[109,54,102,68,114,86,130,74,86,98,119,90,103,120,120,102,121,136]},
-ellip:{A:[105,32,104,48,90,65,108,74,100,82,126,104,122,138,114,113,86,132,109,70,128,64],B:[105,32,104,48,109,70,128,64,100,82,114,113,86,132,126,104,122,138,90,65,108,74]},
-rower:{A:[117,90,110,104,115,125,134,118,94,134,116,108,132,138],B:[37,90,44,104,54,123,72,114,60,134,94,135,128,138]},
-stair:{A:[105,28,103,44,110,65,118,84,98,78,130,90,120,122,100,112,100,146],B:[107,22,105,38,111,60,117,79,100,72,101,106,100,140,129,89,120,122]},
-recumbent:{A:[51,78,57,92,64,113,82,122,70,124,104,124,138,126,91,97,122,110],B:[51,78,57,92,64,113,82,122,70,124,91,97,122,110,104,124,138,126]},
-jumprope:{A:[100,30,100,46,90,66,82,84,100,80,102,114,104,148,98,114,96,148,110,66,118,84],B:[100,22,100,38,90,58,82,76,100,72,102,106,104,140,98,106,96,140,110,58,118,76]},
-jacks:{A:[100,30,100,46,98,68,97,88,100,80,102,114,103,148,98,114,97,148,102,68,103,88],B:[100,34,100,50,86,33,79,14,100,84,112,116,122,148,88,116,78,148,114,33,121,14]},
-burpee:{A:[150,30,150,46,142,25,137,6,150,80,149,114,148,148],B:[56,100,70,106,66,125,66,146,101,119,133,133,164,146]},
-climber:{A:[56,100,70,106,66,125,66,146,101,119,130,138,96,140,133,133,164,146],B:[56,100,70,106,66,125,66,146,101,119,133,133,164,146,130,138,96,140]},
-highknee:{A:[102,30,101,46,90,65,106,78,100,80,134,81,134,115,99,114,95,148,112,65,125,50],B:[102,30,101,46,112,65,125,50,100,80,99,114,95,148,134,81,134,115,90,65,106,78]},
-box:{A:[105,32,104,48,126,48,146,48,100,81,109,114,112,148,88,113,82,147,115,67,121,48],B:[105,32,104,48,115,67,121,48,100,81,109,114,112,148,88,113,82,147,126,48,146,48]},
-swing:{wt:1,wr:7,A:[132,61,118,68,111,89,103,107,88,84,104,114,104,148],B:[100,30,100,46,122,45,142,45,100,80,101,114,100,148]},
-goodmorning:{wt:1,wr:8,A:[100,30,100,46,78,44,98,42,100,80,101,114,100,148],B:[133,72,117,76,132,59,112,56,84,84,100,114,98,148]},
-standcurl:{A:[107,30,105,46,110,68,124,82,100,80,101,114,100,148,101,114,100,148],B:[107,30,105,46,110,68,124,82,100,80,101,114,100,148,99,114,69,97]},
-nordic:{A:[70,62,70,78,91,83,76,96,70,112,70,146,40,146],B:[139,98,126,107,108,120,126,128,98,126,70,146,40,146]},
-bridge1:{A:[34,142,48,140,66,142,82,144,84,140,114,112,122,148,113,123,142,106],B:[34,142,48,140,66,142,82,144,86,114,116,112,122,148,120,110,153,104]},
-donkey:{A:[54,104,70,106,70,126,70,146,104,106,104,140,138,144,106,140,140,142],B:[54,104,70,106,70,126,70,146,104,106,104,140,138,144,138,104,138,70]},
-sidelift:{A:[30,134,46,138,34,146,26,130,80,140,114,141,148,142,114,137,148,137],B:[30,134,46,138,34,146,26,130,80,140,114,141,148,142,111,124,142,108]},
-jumpsquat:{A:[110,57,106,72,126,72,146,72,88,104,124,116,100,148],B:[100,28,100,44,92,65,88,84,100,78,118,107,100,136]},
-sumo:{wt:1,wr:7,A:[100,34,100,50,100,72,100,92,100,84,86,115,73,146,114,115,127,146,100,72,100,92],B:[100,60,100,76,100,98,100,118,100,110,66,114,72,148,134,114,128,148,100,98,100,118]},
-hack:{A:[79,40,83,56,105,56,86,60,94,88,123,106,126,140],B:[89,66,93,82,115,82,96,86,104,114,137,108,126,140]},
-wallsit:{A:[82,62,82,78,94,94,108,106,82,112,116,112,116,146],B:[82,61,82,77,94,93,108,106,82,112,116,112,116,146]},
-frontsq:{wt:1,wr:8,A:[100,30,100,46,109,26,110,46,100,80,101,114,100,148],B:[100,59,97,75,111,92,108,72,90,108,121,121,100,148]},
-adduct:{A:[86,52,86,68,96,84,108,92,90,102,118,84,130,116,122,112,122,148],B:[86,52,86,68,96,84,108,92,90,102,122,98,124,134,124,102,126,138]},
-lpcalf:{A:[44,126,60,122,72,114,86,116,92,128,119,108,145,89],B:[44,126,60,122,72,114,86,116,92,128,120,107,152,84]},
-decline:{wt:1,wr:8,A:[40,130,56,126,58,104,58,84,100,114,124,98,138,112],B:[40,130,56,126,74,130,62,110,100,114,124,98,138,112]},
-chestpress:{A:[88,60,88,76,74,88,98,82,90,112,120,108,122,148],B:[88,60,88,76,110,78,130,78,90,112,120,108,122,148]},
-pushinc:{A:[57,82,71,90,81,110,72,128,99,109,128,127,156,146],B:[46,103,61,108,83,111,72,128,93,121,124,133,156,146]},
-pushknee:{A:[54,97,66,106,72,127,66,146,94,126,122,146,152,130],B:[42,121,57,126,79,130,66,146,90,136,122,146,152,130]},
-pullover:{wt:1,wr:6,A:[40,114,58,116,60,96,62,76,106,116,136,104,142,150],B:[40,114,58,116,38,108,20,100,106,116,136,104,142,150]},
-hyper:{A:[138,135,127,123,123,101,112,118,104,98,80,122,56,146],B:[139,63,128,74,144,89,124,89,104,98,80,122,56,146]},
-superman:{A:[36,137,52,140,32,140,12,140,86,142,120,143,154,144],B:[38,128,54,136,34,128,15,120,86,142,119,137,151,128]},
-rowdb:{wt:1,wr:5,A:[131,57,118,64,120,86,121,108,84,84,92,116,98,148],B:[131,57,118,64,104,80,124,90,84,84,92,116,98,148]},
-latcab:{A:[100,30,100,46,100,68,102,88,100,80,100,114,100,148],B:[100,30,100,46,120,48,140,48,100,80,100,114,100,148]},
-uprow:{wt:1,wr:8,A:[100,30,100,46,102,68,104,88,100,80,101,114,100,148],B:[100,30,100,46,121,38,106,52,100,80,101,114,100,148]},
-revpec:{A:[88,60,88,76,108,76,128,74,90,112,120,108,122,148],B:[88,60,88,76,68,77,48,76,90,112,120,108,122,148]},
-conc:{wt:1,wr:5,A:[118,74,108,86,114,106,118,126,86,112,120,112,124,148],B:[118,74,108,86,114,106,104,90,86,112,120,112,124,148]},
-curlcab:{A:[100,30,100,46,100,68,102,88,100,80,100,114,100,148],B:[100,30,100,46,102,68,116,56,100,80,100,114,100,148]},
-inccurl:{wt:1,wr:5,A:[46,98,60,104,62,126,64,146,104,122,134,110,142,150],B:[46,98,60,104,62,126,78,114,104,122,134,110,142,150]},
-kickback:{wt:1,wr:5,A:[147,74,134,78,113,80,114,100,96,88,94,118,96,148,94,118,96,148,138,92,138,102],B:[147,74,134,78,113,80,93,82,96,88,94,118,96,148,94,118,96,148,138,92,138,102]},
-pdip:{A:[100,40,99,56,101,78,104,98,98,90,91,123,60,137],B:[101,56,100,72,86,89,104,98,98,106,91,139,60,153]},
-sideplank:{A:[49,118,65,122,66,146,86,146,98,130,131,138,164,146,131,138,164,146,66,104,66,84],B:[51,114,66,118,66,146,86,146,99,127,131,137,164,146,131,137,164,146,66,100,66,80]},
-revcrunch:{A:[46,139,62,140,84,142,104,145,96,142,96,108,130,108],B:[49,125,65,128,85,136,103,145,98,134,79,106,107,87]},
-russian:{wt:1,wr:6,A:[67,98,76,110,89,128,100,145,96,138,123,117,152,134],B:[67,98,76,110,94,98,112,108,96,138,123,117,152,134]},
-cablecrunch:{A:[110,63,107,79,129,78,112,68,100,112,100,146,66,146],B:[140,91,126,98,115,79,132,90,96,114,100,146,66,146]},
-rollout:{wt:1,wr:6,A:[92,80,104,90,101,112,99,132,130,112,130,146,162,146],B:[50,122,65,126,44,120,40,140,98,135,130,146,162,146]},
-vup:{A:[40,138,56,140,36,140,14,140,90,142,124,143,158,144],B:[63,107,73,119,95,115,110,102,96,144,120,120,145,97]},
-deadbug:{A:[46,139,62,140,62,118,62,98,96,142,96,108,130,108,98,108,132,108,64,118,64,98],B:[46,139,62,140,42,134,22,128,96,142,126,134,160,130,96,108,130,108,62,118,62,98]},
-tuck:{A:[52,117,66,124,74,145,94,146,96,140,129,132,163,127],B:[77,94,83,108,98,125,116,116,96,140,117,113,144,133]},
-tbar:{wt:1,wr:8,A:[131,57,118,64,120,86,121,108,84,84,92,116,98,148],B:[131,57,118,64,104,80,120,90,84,84,92,116,98,148]}
+squat:'agach-livre',bwsquat:'agach-corpo',goblet:'goblet',hinge:'stiff',hingedb:'stiff-halt',deadlift:'terra',bench:'supino-barra',benchdb:'supino-halt',
+incline:'supino-inc-halt',fly:'crucifixo',pec:'voador',cross:'crossover',pushup:'flexao',ohp:'desenv-barra',ohpseat:'desenv-halt',lat:'lateral',
+front:'elev-frontal',rfly:'crucifixo-inv',shrug:'encolhimento',row:'remada-curvada',row1:'remada-uni',invrow:'remada-inv',srow:'remada-sentada',facepull:'face-pull',
+pulldown:'puxada',straightarm:'pulldown-reto',pullup:'barra-fixa',curl:'rosca-barra',curl2:'rosca-halt',hammer:'martelo',preacher:'rosca-scott',tri:'pulley',
+skull:'testa',frenchext:'frances',dip:'mergulho',lunge:'afundo',bulgaro:'bulgaro',legpress:'leg-press',legext:'extensora',legcurl:'flexora',
+legcurls:'flexora-sent',hipthrust:'hip-thrust',bridge:'ponte',calf:'pant-pe',calfdb:'pant-halt',calfbw:'pant-corpo',crunch:'crunch',legraiseflat:'elev-chao',
+bike:'bicicleta',plank:'prancha',legraise:'elev-pernas',pike:'pike',chinup:'chinup',hingeuni:'stiff-uni',kick:'coice-polia',stepup:'step-up',
+abduct:'abdutora',calfsit:'pant-sent',walk:'esteira-caminhada',walkout:'caminhada',run:'esteira-corrida',runout:'corrida',cycle:'bike',ellip:'eliptico',
+rower:'remo-ergo',stair:'escada',recumbent:'bike-horizontal',jumprope:'pular-corda',jacks:'polichinelo',burpee:'burpee',climber:'escalador',highknee:'skipping',
+box:'boxe-sombra',swing:'swing',goodmorning:'good-morning',standcurl:'flexora-pe',nordic:'nordica',bridge1:'ponte-uni',donkey:'coice-quatro',sidelift:'abducao-deitado',
+jumpsquat:'agach-salto',sumo:'agach-sumo',hack:'hack',wallsit:'agach-parede',frontsq:'agach-frontal',adduct:'adutora',lpcalf:'pant-leg',decline:'supino-dec',
+chestpress:'supino-maq',pushinc:'flexao-inc',pushknee:'flexao-joelhos',pullover:'pullover',hyper:'hiperextensao',superman:'superman',rowdb:'remada-halt',latcab:'lateral-polia',
+uprow:'remada-alta',revpec:'crucifixo-inv-maq',conc:'rosca-concentrada',curlcab:'rosca-polia',inccurl:'rosca-inclinada',kickback:'triceps-coice',pdip:'paralelas',sideplank:'prancha-lateral',
+revcrunch:'abd-infra',russian:'russian-twist',cablecrunch:'abd-polia',rollout:'abd-roda',vup:'canivete',deadbug:'dead-bug',tuck:'abd-remador',tbar:'remada-cavalinho'
 };
-var RACK='<line class="prop" x1="34" y1="88" x2="34" y2="124"/>';
-var BENCHP='<rect class="prop" x="26" y="124" width="94" height="6" rx="2"/><line class="prop" x1="40" y1="130" x2="40" y2="150"/><line class="prop" x1="106" y1="130" x2="106" y2="150"/>';
-var BAR8='<line class="prop" x1="70" y1="8" x2="130" y2="8"/>';
-var PROPS={
-bench:BENCHP+RACK,benchdb:BENCHP,fly:BENCHP,skull:BENCHP,
-incline:'<line class="prop" x1="36" y1="108" x2="100" y2="126"/><line class="prop" x1="100" y1="126" x2="100" y2="150"/><line class="prop" x1="36" y1="108" x2="30" y2="150"/>',
-pec:'<rect class="prop" x="76" y="112" width="30" height="5" rx="2"/><line class="prop" x1="80" y1="58" x2="84" y2="112"/>',
-cross:'<line class="cab" x1="70" y1="4" x2="70" y2="44"/>',
-straightarm:'<line class="cab" x1="124" y1="4" x2="122" y2="14"/>',
-facepull:'<line class="cab" x1="192" y1="44" x2="143" y2="44"/>',
-invrow:'<line class="prop" x1="50" y1="82" x2="76" y2="82"/><line class="prop" x1="52" y1="82" x2="52" y2="150"/><line class="prop" x1="74" y1="82" x2="74" y2="150"/>',
-row1:'<rect class="prop" x="120" y="104" width="56" height="5" rx="2"/><line class="prop" x1="128" y1="109" x2="128" y2="150"/><line class="prop" x1="168" y1="109" x2="168" y2="150"/>',
-ohpseat:'<rect class="prop" x="80" y="112" width="34" height="5" rx="2"/><line class="prop" x1="84" y1="50" x2="88" y2="112"/>',
-pulldown:'<rect class="prop" x="82" y="122" width="40" height="5" rx="2"/><line class="cab" x1="116" y1="4" x2="116" y2="44"/>',
-srow:'<rect class="prop" x="64" y="122" width="40" height="5" rx="2"/><line class="cab" x1="192" y1="94" x2="130" y2="92"/>',
-hammer:'<rect class="prop" x="84" y="108" width="34" height="5" rx="2"/>',
-preacher:'<line class="prop" x1="106" y1="78" x2="136" y2="106"/><rect class="prop" x="78" y="112" width="30" height="5" rx="2"/>',
-tri:'<line class="cab" x1="112" y1="4" x2="118" y2="56"/>',
-dip:'<rect class="prop" x="60" y="110" width="46" height="5" rx="2"/><line class="prop" x1="66" y1="115" x2="66" y2="150"/><line class="prop" x1="100" y1="115" x2="100" y2="150"/>',
-bulgaro:'<rect class="prop" x="50" y="122" width="30" height="5" rx="2"/><line class="prop" x1="56" y1="127" x2="56" y2="150"/>',
-legext:'<rect class="prop" x="78" y="104" width="30" height="5" rx="2"/><line class="prop" x1="80" y1="48" x2="84" y2="104"/>',
-legcurls:'<rect class="prop" x="78" y="104" width="30" height="5" rx="2"/><line class="prop" x1="80" y1="48" x2="84" y2="104"/>',
-legcurl:'<rect class="prop" x="22" y="126" width="84" height="5" rx="2"/>',
-legpress:'<line class="prop" x1="60" y1="120" x2="44" y2="150"/><line class="plt prop" x1="0" y1="0" x2="0" y2="0"/>',
-hipthrust:'<rect class="prop" x="30" y="122" width="40" height="6" rx="2"/><line class="prop" x1="38" y1="128" x2="38" y2="150"/>',
-calf:'<rect class="prop" x="90" y="38" width="20" height="8" rx="3"/>',
-calfbw:'<line class="prop" x1="136" y1="10" x2="136" y2="150"/>',
-pullup:BAR8,legraise:BAR8,chinup:BAR8,
-kick:'<rect class="prop" x="146" y="20" width="8" height="130" rx="3"/>',
-stepup:'<rect class="prop" x="96" y="130" width="46" height="20" rx="2"/>',
-abduct:'<rect class="prop" x="76" y="108" width="34" height="5" rx="2"/><line class="prop" x1="78" y1="52" x2="82" y2="108"/>',
-calfsit:'<rect class="prop" x="70" y="110" width="44" height="5" rx="2"/><line class="prop" x1="76" y1="115" x2="76" y2="150"/><line class="prop" x1="108" y1="115" x2="108" y2="150"/>',
-run:'<rect class="prop" x="44" y="141" width="118" height="5" rx="2"/><line class="prop" x1="150" y1="141" x2="146" y2="70"/><line class="prop" x1="146" y1="70" x2="124" y2="72"/><line class="prop" x1="50" y1="146" x2="50" y2="150"/><line class="prop" x1="156" y1="146" x2="156" y2="150"/>',
-walk:'<rect class="prop" x="44" y="141" width="118" height="5" rx="2"/><line class="prop" x1="150" y1="141" x2="146" y2="70"/><line class="prop" x1="146" y1="70" x2="124" y2="72"/><line class="prop" x1="50" y1="146" x2="50" y2="150"/><line class="prop" x1="156" y1="146" x2="156" y2="150"/>',
-cycle:'<rect class="prop" x="76" y="94" width="20" height="5" rx="2"/><line class="prop" x1="88" y1="99" x2="112" y2="128"/><line class="prop" x1="112" y1="128" x2="134" y2="78"/><line class="prop" x1="128" y1="76" x2="138" y2="76"/><circle class="ring" cx="140" cy="126" r="11"/><line class="prop" x1="78" y1="150" x2="152" y2="150"/><line class="prop" x1="100" y1="128" x2="124" y2="128"/>',
-ellip:'<line class="prop" x1="60" y1="148" x2="152" y2="148"/><line class="prop" x1="146" y1="148" x2="138" y2="44"/><line class="cab" x1="138" y1="50" x2="108" y2="74"/>',
-rower:'<rect class="prop" x="30" y="140" width="112" height="4" rx="2"/><line class="prop" x1="132" y1="128" x2="138" y2="146"/><circle class="ring" cx="156" cy="128" r="10"/><line class="cab" x1="148" y1="122" x2="134" y2="118"/><line class="prop" x1="36" y1="144" x2="36" y2="150"/><line class="prop" x1="156" y1="138" x2="156" y2="150"/>',
-stair:'<rect class="prop" x="110" y="124" width="34" height="5" rx="1"/><rect class="prop" x="90" y="148" width="20" height="3"/><line class="prop" x1="144" y1="124" x2="144" y2="150"/><line class="prop" x1="146" y1="124" x2="140" y2="86"/><line class="prop" x1="140" y1="88" x2="118" y2="90"/>',
-recumbent:'<rect class="prop" x="56" y="126" width="30" height="5" rx="2"/><line class="prop" x1="54" y1="128" x2="42" y2="86"/><line class="prop" x1="74" y1="131" x2="74" y2="150"/><line class="prop" x1="74" y1="140" x2="132" y2="118"/><line class="prop" x1="132" y1="118" x2="132" y2="150"/><line class="prop" x1="60" y1="150" x2="150" y2="150"/>',
-jumprope:'<path class="rope" d="M80 88 Q 100 226 120 88"/>',
-standcurl:'<line class="prop" x1="132" y1="60" x2="132" y2="150"/><rect class="prop" x="112" y="78" width="20" height="5" rx="2"/>',
-nordic:'<rect class="prop" x="30" y="136" width="14" height="10" rx="2"/>',
-hack:'<line class="prop" x1="68" y1="20" x2="106" y2="134"/><line class="prop" x1="116" y1="144" x2="142" y2="134"/><line class="prop" x1="106" y1="134" x2="106" y2="150"/>',
-wallsit:'<rect class="prop" x="70" y="10" width="6" height="141"/>',
-adduct:'<rect class="prop" x="76" y="108" width="34" height="5" rx="2"/><line class="prop" x1="78" y1="52" x2="82" y2="108"/>',
-lpcalf:'<line class="prop" x1="60" y1="120" x2="44" y2="150"/><line class="plt prop" x1="0" y1="0" x2="0" y2="0"/>',
-decline:'<line class="prop" x1="30" y1="136" x2="112" y2="120" style="stroke-width:6"/><line class="prop" x1="44" y1="134" x2="44" y2="150"/><line class="prop" x1="100" y1="122" x2="100" y2="150"/><line class="prop" x1="132" y1="104" x2="140" y2="114"/>',
-chestpress:'<rect class="prop" x="76" y="112" width="30" height="5" rx="2"/><line class="prop" x1="80" y1="58" x2="84" y2="112"/>',
-pushinc:'<rect class="prop" x="50" y="130" width="44" height="5" rx="2"/><line class="prop" x1="56" y1="135" x2="56" y2="150"/><line class="prop" x1="88" y1="135" x2="88" y2="150"/>',
-pullover:'<rect class="prop" x="26" y="124" width="94" height="6" rx="2"/><line class="prop" x1="40" y1="130" x2="40" y2="150"/><line class="prop" x1="106" y1="130" x2="106" y2="150"/>',
-hyper:'<line class="prop" x1="94" y1="112" x2="116" y2="92" style="stroke-width:6"/><line class="prop" x1="104" y1="104" x2="96" y2="150"/><line class="prop" x1="48" y1="146" x2="62" y2="136"/><line class="prop" x1="60" y1="150" x2="96" y2="150"/>',
-latcab:'<line class="cab" x1="84" y1="146" x2="102" y2="88"/><rect class="prop" x="78" y="144" width="12" height="6"/>',
-revpec:'<rect class="prop" x="76" y="112" width="30" height="5" rx="2"/><line class="prop" x1="98" y1="64" x2="100" y2="106"/>',
-conc:'<rect class="prop" x="62" y="116" width="50" height="5" rx="2"/><line class="prop" x1="68" y1="121" x2="68" y2="150"/><line class="prop" x1="104" y1="121" x2="104" y2="150"/>',
-curlcab:'<line class="cab" x1="126" y1="146" x2="102" y2="88"/><rect class="prop" x="120" y="144" width="12" height="6"/>',
-inccurl:'<line class="prop" x1="36" y1="108" x2="100" y2="126"/><line class="prop" x1="100" y1="126" x2="100" y2="150"/><line class="prop" x1="36" y1="108" x2="30" y2="150"/>',
-kickback:'<rect class="prop" x="120" y="104" width="56" height="5" rx="2"/><line class="prop" x1="128" y1="109" x2="128" y2="150"/><line class="prop" x1="168" y1="109" x2="168" y2="150"/>',
-pdip:'<line class="prop" x1="88" y1="100" x2="134" y2="100"/><line class="prop" x1="128" y1="100" x2="128" y2="150"/>',
-cablecrunch:'<line class="cab" x1="116" y1="4" x2="112" y2="68"/>',
-tbar:'<line class="cab" x1="40" y1="148" x2="121" y2="108"/><rect class="prop" x="34" y="144" width="12" height="6"/>'
-};
-/* o desenho e a animação ficam em js/fig.js */
-if(window.MTFig)MTFig.init(POSES,PROPS);
+if(window.MTFig)MTFig.init(POSES);
 
 /* ---------- Estado e persistência ---------- */
 var S={wt:[],profile:null,plan:null,last:{},sessions:[],sesIds:[],nut:{days:{},goals:null,diet:null},gyms:null,db:null,C:null,uid:null,user:null,sample:null,meta:null,pid:'p1',subPid:null};
@@ -640,7 +478,7 @@ function normPlan(r){
 }
 function rx(it){
   var b=EXBY[it.ex]||{};
-  return {id:it.ex||('c:'+it.n),n:it.n||b.n||'Exercício',g:it.g||b.g||'',t:it.t||b.t||'i',a:it.a||b.a||'',f:b.f||0,h:b.h,bar:b.bar,iso:it.iso||b.iso,dica:it.note||b.dica||'',w:it.w};
+  return {id:it.ex||('c:'+it.n),n:it.n||b.n||'Exercício',g:it.g||b.g||'',t:it.t||b.t||'i',a:b.id&&(!it.a||it.a===b.a)?b.id:it.a||'',f:b.f||0,h:b.h,bar:b.bar,iso:it.iso||b.iso,dica:it.note||b.dica||'',w:it.w};
 }
 /* tipo de medida do exercício: '' = repetições, 's' = segundos (isometria e intervalos), 'min' = minutos (cardio contínuo) */
 function tk(it){var b=EXBY[it.ex];if(it.cardio||(b&&b.cardio)||(!b&&it.g==='cardio'))return 'min';if(it.iso||(b&&b.iso))return 's';return ''}
@@ -1337,7 +1175,7 @@ function viewPlan(){
 }
 function viewEmpty(){
   var ok=qzDone('tr');
-  return hdr('Treino')+'<div class="stg">'+fig(EXBY['remada-curvada'].a,'costas',300,232,{l:1})+'</div><h2 style="margin:22px 4px 0;font-size:26px">Sem treino ainda</h2><p class="mut" style="margin:7px 4px 0">Seu perfil está salvo. Responda '+qzSteps('tr').length+' perguntas rápidas e o app monta um treino com o seu foco, sem os exercícios que doem.</p>'+
+  return hdr('Treino')+'<div class="stg">'+fig('remada-curvada','costas',300,232,{l:1})+'</div><h2 style="margin:22px 4px 0;font-size:26px">Sem treino ainda</h2><p class="mut" style="margin:7px 4px 0">Seu perfil está salvo. Responda '+qzSteps('tr').length+' perguntas rápidas e o app monta um treino com o seu foco, sem os exercícios que doem.</p>'+
   '<div style="margin-top:20px">'+btn(ok?'Mudar respostas e montar':'Responder agora, 1 min','qzopen',{v:'tr',c:'pri lg'})+'</div><div class="stack" style="margin-top:10px">'+btn('Gerar plano pelo perfil','regen')+btn(askAI(),'tab',{v:'claude'})+'</div>'+
   (hGet('tr').length||S.cloud?'<div style="margin-top:6px">'+btn('Treinos anteriores','histopen',{v:'tr',c:'ghost'})+'</div>':'')+errP();
 }
@@ -1893,7 +1731,7 @@ function sumDraw(gato){
   var now=new Date(),off=UI.sm||0,d=new Date(now.getFullYear(),now.getMonth()-off,1),st=monthStats(d.getFullYear(),d.getMonth()),mo=MESES[d.getMonth()];
   var c=document.createElement('canvas');c.width=1080;c.height=1350;var g=c.getContext&&c.getContext('2d');if(!g)return null;
   var fw="'MT Wide','MT Text',sans-serif",ft="'MT Text',sans-serif",fn="'MT Num','MT Wide',sans-serif",q=g.createLinearGradient(0,0,1080,1350);q.addColorStop(0,'#ff7352');q.addColorStop(.45,'#dc3229');q.addColorStop(1,'#6d0c22');g.fillStyle=q;g.fillRect(0,0,1080,1350);
-  if(window.MTFig){g.save();g.translate(560,250);MTFig.paint(g,'squat','quadriceps',500,540,{t:1,skin:'r'});g.restore()}
+  if(window.MTFig){g.save();g.translate(560,250);MTFig.paint(g,'agach-livre','quadriceps',500,540,{t:1,skin:'r'});g.restore()}
   if(gato){try{g.drawImage(gato,752,1034,290,271)}catch(e){}}
   g.fillStyle='#fff';g.font='600 42px '+ft;g.fillText(((S.profile&&S.profile.nome)?String(S.profile.nome).slice(0,24)+', ':'')+d.getFullYear(),84,120);
   var s=126,t=mo.charAt(0).toUpperCase()+mo.slice(1);do{g.font='800 '+s+'px '+fw;s-=4}while(s>60&&g.measureText(t).width>900);g.fillText(t,80,246);
@@ -1984,7 +1822,7 @@ function ask(msg){
 function I(n,s){var d=window.MTI&&MTI[n];s=s||20;return d?'<svg class="ic" width="'+s+'" height="'+s+'" viewBox="0 0 256 256" aria-hidden="true"><path d="'+d+'"/></svg>':''}
 /* figura animada do exercício (js/fig.js): a = pose, g = músculo que fica aceso */
 function fig(a,g,W,H,o){o=o||{};if(!window.MTFig||!MTFig.has(a))return o.min?'':'<div class="figph">Sem animação para este exercício</div>';return MTFig.html(a,g,W,H,o.s,o.l)}
-function th(r,c){var z=c==='b'?[90,66]:c==='m'?[56,42]:[72,54];return '<span class="th'+(c?' '+c:'')+'">'+fig(r.a,r.g,z[0],z[1],{min:1})+'</span>'}
+function th(r,c){var z=c==='b'?[90,66]:c==='m'?[56,42]:[72,54];return '<span class="th'+(c?' '+c:'')+'">'+fig(EXBY[r.id]===r?r.id:r.a,r.g,z[0],z[1],{min:1})+'</span>'}
 function att(a,o){return ' data-a="'+a+'"'+(o.v!=null?' data-v="'+esc(o.v)+'"':'')+(o.id!=null?' data-id="'+esc(o.id)+'"':'')+(o.x?' '+o.x:'')+(o.off?' disabled':'')}
 /* botão: l texto, a ação, o {v,id,x atributos, c classes, i ícone, is tamanho, off} */
 function btn(l,a,o){o=o||{};return '<button class="btn'+(o.c?' '+o.c:'')+'"'+att(a,o)+'>'+(o.i?I(o.i,o.is||18):'')+(l?'<span>'+l+'</span>':'')+'</button>'}
@@ -2090,7 +1928,7 @@ function viewLib(){
 function exvHTML(m){
   var e=EXBY[m.id],r=rx({ex:e.id}),w=nextW(r),L=S.last[e.id],kd=tk({ex:e.id}),pl=S.plan,on=[];
   if(pl)pl.days.forEach(function(d){if(d.items.some(function(it){return it.ex===e.id}))on.push(d.name)});
-  return sht(esc(e.n),esc(GL[e.g]||'')+', '+eqLabel(e).toLowerCase())+'<div class="stg" style="margin-top:0">'+fig(e.a,e.g,300,196,{l:1})+'</div><p class="mut" style="margin:14px 4px 0">'+esc(e.dica)+'</p>'+
+  return sht(esc(e.n),esc(GL[e.g]||'')+', '+eqLabel(e).toLowerCase())+'<div class="stg" style="margin-top:0">'+fig(e.id,e.g,300,196,{l:1})+'</div><p class="mut" style="margin:14px 4px 0">'+esc(e.dica)+'</p>'+
   '<p class="sm" style="margin:10px 4px 0">'+(kd?'Sem carga ('+(kd==='min'?'minutos':'segundos')+')':w==null?'Peso do corpo':'Carga sugerida: <b>'+fmtKg(w)+' kg'+(r.h?' em cada mão':'')+'</b>')+(L&&L.pw!=null?'. Recorde: <b>'+fmtKg(L.pw)+' kg × '+L.pr+'</b>':'')+'</p>'+okP(m.msg)+
   (pl?'<p class="mut sm" style="margin:18px 4px 8px">'+(on.length?'Já está no Treino '+esc(joinE(on))+'. ':'')+'Adicionar em qual treino?</p><div class="pick">'+pl.days.map(function(d,i){return '<button data-a="addday" data-v="'+i+'" data-id="'+e.id+'"'+(d.items.length>=14?' disabled':'')+'>Treino '+esc(d.name)+'</button>'}).join('')+'</div>':'')+
   '<div style="margin-top:14px">'+videoLnk(r,' ')+'</div>';
@@ -2825,7 +2663,7 @@ function verifyCode(){
 function viewLogin(){
   var A=UI.acct||(UI.acct={step:'email',email:'',code:'',msg:''}),msg=A.msg?'<p class="warnp" role="alert" style="margin:10px 4px 0">'+esc(A.msg)+'</p>':'';
   if(!S.cloud&&A.step==='code')return '<div class="bk">'+cir('arrow-left','acctback','Trocar e-mail')+'<span>Trocar e-mail</span></div><h1 style="margin:22px 4px 0;font-size:34px">Digite o código</h1><p class="mut" style="margin:10px 4px 22px">Mandei um código de acesso para <b style="color:var(--fg);overflow-wrap:anywhere">'+esc(A.email)+'</b>. Se não aparecer em um minuto, olhe o spam.</p>'+crd(codeInp(A)+msg+'<div style="margin-top:18px">'+btn(A.busy?'Conferindo…':'Entrar','verify',{c:'pri lg',off:A.busy})+'</div><div style="margin:4px 0 -8px">'+btn('Mandar de novo','resend',{c:'ghost',off:A.busy})+'</div>','gw')+'<p class="nota">O código vale por alguns minutos. Se vencer, é só pedir outro.</p>';
-  return '<div class="capa">'+fig('squat','quadriceps',280,280,{l:1})+'<p>Meu<br>Treino</p></div>'+
+  return '<div class="capa">'+fig('agach-livre','quadriceps',280,280,{l:1})+'<p>Meu<br>Treino</p></div>'+
   (CONECTAR?'<p style="margin:0 4px 4px">Entre com o mesmo e-mail do app para conectar a sua IA. Depois você volta para a tela de permissão.</p>':'')+
   (S.cloud?crd('<p class="w6">'+(UI.sync==='uploading'?'Preparando sua conta…':'Conferindo sua conta…')+'</p>'):
   crd('<h2>Entre com seu e-mail</h2><p class="mut" style="margin:6px 0 15px">Sem senha: você recebe um código de acesso no e-mail.</p>'+emailInp(A)+msg+'<div style="margin-top:12px">'+btn(A.busy?'Verificando…':'Receber código','sendcode',{c:'pri lg',off:A.busy})+'</div>'+(capCfg().k?'<p class="mut xs" style="margin:11px 4px 0">Pode aparecer uma verificação rápida de segurança antes do envio.</p>':''),'gl','border-radius:36px')+
