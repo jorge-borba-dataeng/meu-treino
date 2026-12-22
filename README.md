@@ -7,12 +7,14 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 ## O que o app faz
 
 - **Entrar sem senha:** a pessoa digita o e-mail, passa pelo CAPTCHA e recebe um código de 6 dígitos. No primeiro acesso preenche nome, idade, peso, altura, objetivo e onde treina.
-- **Treino:** plano por dias (A, B, C...), montado no app ou pela IA da pessoa. Catálogo com 479 exercícios (126 principais, que o app usa para montar treinos, e 353 extras para buscar, trocar e ver nas Variações), incluindo cardio, cada um com o bonequinho mostrando o movimento. A lista de extras foi inspirada no [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domínio público); nomes e dicas foram escritos em português para o app. Durante o treino registra séries, cargas e descanso, guarda uma nota por exercício (banco, assento, pegada) e tem calculadora de anilhas por lado com séries de aquecimento.
+- **Treino:** plano por dias (A, B, C...), montado no app ou pela IA da pessoa. Catálogo com 479 exercícios (126 principais, que o app usa para montar treinos, e 353 extras para buscar, trocar e ver nas Variações), incluindo cardio, cada um com o bonequinho sempre em movimento. A lista de extras foi inspirada no [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domínio público); nomes e dicas foram escritos em português para o app. Durante o treino registra séries, cargas e descanso, guarda uma nota por exercício (banco, assento, pegada) e tem calculadora de anilhas por lado com séries de aquecimento. Mostra o que foi feito da última vez em cada série, deixa corrigir uma série já marcada, pergunta como foi (leve, na medida ou pesada) para sugerir a próxima carga e, no fim, compara com o último treino igual. A ordem dos exercícios muda arrastando, e a tela "Todos os exercícios" deixa explorar o catálogo tocando num músculo.
 - **Histórico:** sessões feitas, volume da semana, sequência de semanas, maior carga e músculos trabalhados. O banco guarda os 3 últimos planos montados.
 - **Evolução e recordes:** gráfico da carga de cada exercício e aviso de "Novo recorde" na hora da série.
+- **Calendário:** dias treinados no mês, com o que foi feito em cada um.
+- **Medidas e fotos do corpo:** braço, cintura e outras medidas, e fotos para comparar lado a lado. Ficam só no celular (ver Privacidade).
 - **Resumo do mês:** imagem com treinos, horas, séries, quilos e recordes do mês, feita no próprio celular para compartilhar.
 - **Lembrete de treino:** aviso no celular nos dias e hora escolhidos (web push do navegador, gratuito). Não toca se a pessoa já treinou nas últimas 14 horas.
-- **Dieta:** plano de refeições automático pelo perfil, ou montado pela IA. Controle de água com o valor do toque ajustável (0 a 2000 ml) e campo para um valor personalizado.
+- **Dieta:** plano de refeições automático pelo perfil, ou montado pela IA. Controle de água com o valor do toque ajustável (0 a 2000 ml) e campo para um valor personalizado. Repete uma refeição do dia anterior com um toque.
 - **Academias perto de você:** mapa de verdade com a localização do celular, lista da mais perto para a mais longe e horário de funcionamento quando o mapa aberto tem essa informação ("Aberta agora · fecha às 22:00"). Mostra quais aceitam Wellhub quando há confirmação.
 - **Conectar a sua IA:** cada pessoa liga o próprio assistente (Claude, ChatGPT, Perplexity, Le Chat ou Muse) ao app por um conector MCP. A aba IA tem o passo a passo de cada um.
 - **Backup:** exportar e importar os dados num arquivo JSON (aba Perfil).
@@ -23,6 +25,7 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 
 - **Localização:** fica só no aparelho da pessoa, para ela ver o mapa. Não é gravada no banco, nem em log, nem no backup. Para buscar academias, o app manda só a região arredondada (cerca de 1 km) para a função `academias`, que repassa a consulta ao OpenStreetMap e devolve a lista sem guardar nada.
 - **Dados de cada pessoa:** treinos, dieta, peso e histórico ficam na conta dela. O RLS do banco garante que cada conta só lê e grava as próprias linhas.
+- **Medidas e fotos do corpo:** nunca saem do celular. As medidas ficam no `localStorage` e as fotos no IndexedDB, reduzidas e sem os dados escondidos do arquivo original (como o local onde foi tirada). O backup leva as medidas, não as fotos. Se o app for desinstalado, elas se perdem.
 - **Lembrete:** o banco guarda só o endereço de push do aparelho e as horas de aviso já convertidas para UTC. Nenhum fuso, localização ou texto vai junto, e o aviso chega vazio; quem escreve a frase é o próprio app. A chave privada VAPID é gerada e fica só no banco, numa tabela sem acesso pelo app.
 - **IA conectada:** o assistente só entra depois que a pessoa faz login e toca em Permitir na página do app. Ele usa o token da própria pessoa, então também só vê os dados dela.
 
@@ -49,6 +52,10 @@ Endereço do conector: `https://<projeto>.supabase.co/functions/v1/mcp`. O Claud
 index.html, manifest.webmanifest, sw.js   app, instalação e cache offline
 css/app.css                               visual
 js/app.js                                 telas e lógica do app
+js/fig.js                                 bonequinhos animados (canvas)
+js/icons.js                               ícones em SVG
+js/corpo.js                               medidas e fotos, só no aparelho
+js/theme.js                               tema claro, escuro ou automático
 js/cloud.js                               sincronização com o Supabase
 js/config.js                              valores públicos (URL, chave publicável, CAPTCHA, Muse)
 js/pwa.js                                 instalação e aviso de versão nova
@@ -95,4 +102,5 @@ Depois abra http://localhost:8080. O service worker funciona em localhost e em H
 - Mapa e dados das academias: © colaboradores do OpenStreetMap, licença ODbL.
 - Leaflet: BSD-2 (`vendor/leaflet/LICENSE.txt`).
 - supabase-js: MIT (`vendor/supabase-LICENSE.txt`).
-- Fontes Barlow e Barlow Condensed: SIL Open Font License 1.1 (`fonts/OFL-LICENSE.txt`).
+- Fonte Archivo, em recortes com os nomes MT Text, MT Wide e MT Num: SIL Open Font License 1.1 (`fonts/OFL-LICENSE.txt`).
+- Ícones Phosphor: MIT (`vendor/phosphor-LICENSE.txt`).

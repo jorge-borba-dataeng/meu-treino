@@ -2,6 +2,11 @@
 (function () {
   'use strict';
   if (window.MT_FRAMED) return;
+  // ícones da página (só desenho)
+  var icone = function (n, t) { return window.MTI && MTI[n] ? '<svg class="ic" width="' + t + '" height="' + t + '" viewBox="0 0 256 256"><path d="' + MTI[n] + '"/></svg>' : ''; };
+  document.getElementById('ic1').innerHTML = icone('arrows-left-right', 26);
+  document.getElementById('ic2').innerHTML = icone('chat-circle-dots.r', 44);
+  document.querySelectorAll('.ck').forEach(function (e) { e.innerHTML = icone('check', 16); });
   var msg = document.getElementById('msg');
   var say = function (t) { msg.textContent = t; };
   var id = new URLSearchParams(location.search).get('authorization_id') || '';

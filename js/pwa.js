@@ -2,17 +2,22 @@
 (function () {
   'use strict';
   var bar = null;
-  function toast(text, label, onClick) {
+  function toast(text, sub, icon, label, onClick) {
     if (bar) bar.remove();
     bar = document.createElement('div');
     bar.className = 'pwa-toast';
     bar.setAttribute('role', 'status');
-    var p = document.createElement('span'); p.textContent = text;
-    var b = document.createElement('button'); b.className = 'btn sm pri'; b.textContent = label;
-    var x = document.createElement('button'); x.className = 'btn sm'; x.textContent = 'Agora não';
+    var ic = document.createElement('span'); ic.className = 'pic'; ic.setAttribute('aria-hidden', 'true');
+    if (window.MTI && MTI[icon]) ic.innerHTML = '<svg class="ic" width="23" height="23" viewBox="0 0 256 256"><path d="' + MTI[icon] + '"/></svg>';
+    var p = document.createElement('div'); p.className = 'tx';
+    var t1 = document.createElement('b'); t1.textContent = text;
+    var t2 = document.createElement('span'); t2.textContent = sub;
+    p.appendChild(t1); p.appendChild(t2);
+    var b = document.createElement('button'); b.className = 'btn s pri'; b.textContent = label;
+    var x = document.createElement('button'); x.className = 'btn s'; x.textContent = 'Agora não';
     b.addEventListener('click', function () { onClick(); bar.remove(); bar = null; });
     x.addEventListener('click', function () { bar.remove(); bar = null; });
-    bar.appendChild(p); bar.appendChild(b); bar.appendChild(x);
+    bar.appendChild(ic); bar.appendChild(p); bar.appendChild(b); bar.appendChild(x);
     document.body.appendChild(bar);
   }
 
@@ -21,7 +26,7 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
     try { if (localStorage.getItem('meutreino.install-dismissed')) return; } catch (err) {}
-    toast('Instale o Meu Treino na tela inicial.', 'Instalar', function () {
+    toast('Instale o Meu Treino na tela inicial', 'Abre mais rápido e funciona sem internet.', 'device-mobile.f', 'Instalar', function () {
       if (!deferred) return;
       deferred.prompt();
       deferred.userChoice.then(function (c) {
@@ -39,7 +44,7 @@
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       function offer(w) {
-        toast('Tem uma versão nova do app.', 'Atualizar', function () { w.postMessage('SKIP_WAITING'); });
+        toast('Tem uma versão nova do app', 'Leva um segundo.', 'arrows-clockwise.f', 'Atualizar', function () { w.postMessage('SKIP_WAITING'); });
       }
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
       reg.addEventListener('updatefound', function () {
