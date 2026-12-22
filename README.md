@@ -15,7 +15,7 @@ Endereço: https://jorge-borba-dataeng.github.io/meu-treino/
 - **Resumo do mês:** imagem com treinos, horas, séries, quilos e recordes do mês, feita no próprio celular para compartilhar.
 - **Lembrete de treino:** aviso no celular nos dias e hora escolhidos (web push do navegador, gratuito). Não toca se a pessoa já treinou nas últimas 14 horas.
 - **Dieta:** plano de refeições automático pelo perfil, ou montado pela IA. Controle de água com o valor do toque ajustável (0 a 2000 ml) e campo para um valor personalizado. Repete uma refeição do dia anterior com um toque.
-- **Academias perto de você:** mapa de verdade com a localização do celular, lista da mais perto para a mais longe e horário de funcionamento quando o mapa aberto tem essa informação ("Aberta agora · fecha às 22:00"). Mostra quais aceitam Wellhub quando há confirmação.
+- **Academias perto de você:** mapa de verdade com a localização do celular, lista da mais perto para a mais longe e horário de funcionamento quando o mapa aberto tem essa informação ("Aberta agora · fecha às 22:00"). Mostra quais aceitam Wellhub quando há confirmação. A lista da Grande Florianópolis (340 academias, com telefone, redes e site quando existem) vem guardada no app: abre sem internet e tem busca por nome, rua ou cidade.
 - **Conectar a sua IA:** cada pessoa liga o próprio assistente (Claude, ChatGPT, Perplexity, Le Chat ou Muse) ao app por um conector MCP. A aba IA tem o passo a passo de cada um.
 - **Backup:** exportar e importar os dados num arquivo JSON (aba Perfil).
 - **Treino que volta de onde parou:** cada série fica salva no celular na hora. Se o sistema fechar o app no meio do treino, ele abre de novo no mesmo exercício, com o descanso contando. Depois de 4 horas parado, pergunta se quer continuar ou encerrar e salvar.
@@ -61,6 +61,8 @@ js/config.js                              valores públicos (URL, chave publicá
 js/pwa.js                                 instalação e aviso de versão nova
 oauth/consent.html, js/consent.js         página onde a pessoa autoriza a IA dela
 data/gyms.json                            academias salvas com a informação do Wellhub
+data/academias.json                       mais academias e os contatos (Overture Maps), prontos para usar sem internet
+data/academias-licenca.txt                fontes e licenças desse arquivo
 fonts/  icons/                            fontes e ícones servidos pelo próprio app
 vendor/supabase.js                        supabase-js (MIT)
 vendor/leaflet/                           Leaflet 1.9.4 (BSD-2), o mapa
@@ -99,7 +101,8 @@ Depois abra http://localhost:8080. O service worker funciona em localhost e em H
 
 ## Licenças e créditos
 
-- Mapa e dados das academias: © colaboradores do OpenStreetMap, licença ODbL.
+- Mapa e horários das academias: © colaboradores do OpenStreetMap, licença ODbL. Chegam direto no celular e não são misturados com o arquivo abaixo.
+- Lista e contatos das academias (`data/academias.json`): Overture Maps Foundation, versão 2026-12-16.0, com dados de Meta, Microsoft (CDLA Permissive 2.0), Foursquare (Apache 2.0) e AllThePlaces (CC0). Textos em `data/academias-licenca.txt`.
 - Leaflet: BSD-2 (`vendor/leaflet/LICENSE.txt`).
 - supabase-js: MIT (`vendor/supabase-LICENSE.txt`).
 - Fonte Archivo, em recortes com os nomes MT Text, MT Wide e MT Num: SIL Open Font License 1.1 (`fonts/OFL-LICENSE.txt`).
